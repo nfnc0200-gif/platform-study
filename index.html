@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مذاكرة — لوحة التنافس والتركيز</title>
+
+  <!-- خطوط عربية عصرية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Firebase Compat SDK للمزامنة اللحظية -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-0: #060d1b;
+      --bg-1: #0c192e;
+      --glass: rgba(13, 25, 46, 0.84);
+      --glass-strong: rgba(17, 33, 60, 0.94);
+      --border: rgba(56, 189, 248, 0.24);
+      --border-glow: rgba(56, 189, 248, 0.52);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2dd4bf;
+      --good: #34d399;
+      --warn: #facc15;
+      --danger: #fb7185;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 14% 8%, rgba(56, 189, 248, 0.16), transparent 45%),
+        radial-gradient(circle at 86% 14%, rgba(45, 212, 191, 0.12), transparent 44%),
+        radial-gradient(circle at 50% 95%, rgba(30, 64, 175, 0.22), transparent 52%),
+        linear-gradient(165deg, var(--bg-0) 0%, var(--bg-1) 55%, #071122 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 20px 44px -22px rgba(2, 6, 23, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+
+    .pill.ok {
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--good);
+      border-color: rgba(52, 211, 153, 0.34);
+    }
+
+    .pill.warn {
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--warn);
+      border-color: rgba(250, 204, 21, 0.34);
+    }
+
+    /* الشريط العلوي */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(16, 32, 58, 0.9), rgba(10, 22, 42, 0.9));
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border: 1px solid rgba(186, 230, 253, 0.45);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.3rem;
+      color: #041021;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(7, 15, 30, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+
+    .avatar-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: #060913;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .input {
+      background: rgba(7, 15, 30, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .color-swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.65);
+    }
+
+    .date-weather-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .clock-box {
+      text-align: left;
+      min-width: 150px;
+    }
+
+    .clock-time {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--accent);
+      direction: ltr;
+    }
+
+    .clock-date {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .weather-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.82rem;
+    }
+
+    .weather-temp {
+      font-weight: 900;
+      color: var(--accent);
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .weather-city-select {
+      background: rgba(7, 15, 30, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 8px;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      color: var(--text-main);
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* أزرار عامة */
+    .btn {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(24, 43, 74, 0.8);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s, background 0.2s, border-color 0.2s;
+    }
+
+    .btn:hover {
+      background: rgba(36, 62, 104, 0.92);
+      border-color: rgba(56, 189, 248, 0.44);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+      color: #041021;
+      border: none;
+      box-shadow: 0 8px 22px -8px rgba(56, 189, 248, 0.72);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-good {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: var(--good);
+    }
+
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.14);
+      border-color: rgba(251, 113, 133, 0.36);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+
+    /* الشبكة الرئيسية */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* مؤقت Flip-Clock + مشهد مطر على البحر */
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .flip-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px 0 16px;
+      padding: 20px 14px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: linear-gradient(180deg, rgba(6, 16, 34, 0.95) 0%, rgba(11, 36, 62, 0.9) 58%, rgba(5, 22, 42, 0.96) 100%);
+      direction: ltr;
+    }
+
+    .rain-sea-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .flip-card {
+      position: relative;
+      z-index: 1;
+      width: 114px;
+      height: 120px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(20, 36, 64, 0.88) 0%, rgba(11, 21, 40, 0.85) 49%, rgba(7, 14, 28, 0.9) 51%, rgba(16, 30, 56, 0.88) 100%);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 28px -12px rgba(0, 0, 0, 0.88);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .flip-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 2px;
+      background: rgba(2, 6, 16, 0.92);
+      transform: translateY(-50%);
+    }
+
+    .flip-num {
+      font-size: 3.35rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+
+    .flip-colon {
+      position: relative;
+      z-index: 1;
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .flip-pulse {
+      animation: flipTick 0.35s ease;
+    }
+
+    @keyframes flipTick {
+      0% { transform: scaleY(0.92); }
+      60% { transform: scaleY(1.03); }
+      100% { transform: scaleY(1); }
+    }
+
+    .timer-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .ambient-box {
+      background: rgba(7, 15, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ambient-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sound-btn.active {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: var(--good);
+      color: var(--good);
+    }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* ساعات الأسبوع وساعات اليوم والإنجازات */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-tile {
+      background: rgba(7, 15, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .week-bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      align-items: end;
+      height: 110px;
+      padding: 10px 8px 6px;
+      background: rgba(7, 15, 30, 0.62);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    .day-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .day-bar-wrap {
+      width: 100%;
+      max-width: 34px;
+      height: 66px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .day-bar {
+      width: 100%;
+      background: linear-gradient(180deg, var(--accent), var(--good));
+      border-radius: 8px 8px 0 0;
+      min-height: 3px;
+      transition: height 0.35s ease;
+    }
+
+    .day-name {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .day-mins {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .daily-hours-box {
+      background: rgba(7, 15, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .daily-hours-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .daily-quick-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 230px;
+      overflow-y: auto;
+      padding-left: 4px;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 15, 30, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.85rem;
+    }
+
+    .log-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* المواد والمحاضرات والمهام */
+    .form-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .form-row .input {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .subject-card {
+      background: rgba(7, 15, 30, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .subject-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--good));
+      transition: width 0.3s ease;
+    }
+
+    .lecture-list, .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(16, 32, 58, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 0.86rem;
+      flex-wrap: wrap;
+    }
+
+    .item-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .item-check input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--good);
+      cursor: pointer;
+    }
+
+    .lec-time-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lec-dur-input {
+      width: 72px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .lec-clock-input {
+      padding: 4px 6px;
+      font-size: 0.76rem;
+    }
+
+    .done-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    /* لوحة التنافس والمقارنة الأسبوعية */
+    .room-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(7, 15, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .leaderboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .leader-row {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 15, 30, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .leader-row.me {
+      border-color: var(--border-glow);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .rank-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 0.9rem;
+      background: rgba(148, 163, 184, 0.14);
+    }
+
+    .rank-1 { background: rgba(250, 204, 21, 0.22); color: var(--warn); }
+    .rank-2 { background: rgba(203, 213, 225, 0.22); color: #e2e8f0; }
+    .rank-3 { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
+
+    .leader-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .leader-metrics {
+      display: flex;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .leader-pts {
+      text-align: left;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .weekly-cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .weekly-cmp-table th,
+    .weekly-cmp-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      text-align: right;
+    }
+
+    .weekly-cmp-table th {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      z-index: 99;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .grid-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .stats-strip {
+        grid-template-columns: 1fr;
+      }
+      .flip-card {
+        width: 94px;
+        height: 102px;
+      }
+      .flip-num {
+        font-size: 2.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. الشريط العلوي -->
+    <header class="card topbar">
+      <div class="brand-group">
+        <div class="brand-mark">م</div>
+        <div>
+          <div class="brand-name">مذاكرة — لوحة التنافس والتركيز</div>
+          <div class="brand-sub">ذاكر بتركيز وتنافس لحظياً مع أصحابك</div>
+        </div>
+      </div>
+
+      <div class="user-box">
+        <div id="userAvatar" class="avatar-dot" style="background:#38bdf8;">ط</div>
+        <input id="userNameInput" class="input" type="text" maxlength="28" placeholder="اكتب اسمك..." style="width:155px;" aria-label="اسم المتنافس" />
+        <div id="colorPicker" style="display:flex;align-items:center;gap:6px;" aria-label="اختيار لونك">
+          <button type="button" class="color-swatch active" data-color="#38bdf8" style="background:#38bdf8;" title="أزرق سماوي"></button>
+          <button type="button" class="color-swatch" data-color="#34d399" style="background:#34d399;" title="أخضر زمردي"></button>
+          <button type="button" class="color-swatch" data-color="#facc15" style="background:#facc15;" title="ذهبي"></button>
+          <button type="button" class="color-swatch" data-color="#a78bfa" style="background:#a78bfa;" title="بنفسجي"></button>
+          <button type="button" class="color-swatch" data-color="#fb7185" style="background:#fb7185;" title="وردي"></button>
+        </div>
+      </div>
+
+      <div class="date-weather-group">
+        <div class="clock-box">
+          <div id="liveClock" class="clock-time">--:--:--</div>
+          <div id="liveDate" class="clock-date">جاري تحميل التاريخ...</div>
+        </div>
+
+        <div id="weatherBox" class="weather-pill" aria-label="حالة الطقس الحالية">
+          <span id="weatherIcon" style="font-size:1.15rem;">🌤️</span>
+          <div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="weatherTemp" class="weather-temp">--°C</span>
+              <span id="weatherDesc" style="font-weight:700;">جاري التحميل...</span>
+            </div>
+            <div class="weather-meta">
+              <select id="weatherCitySelect" class="weather-city-select" aria-label="اختيار المدينة للطقس">
+                <option value="30.0444,31.2357" selected>القاهرة</option>
+                <option value="31.2001,29.9187">الإسكندرية</option>
+                <option value="24.7136,46.6753">الرياض</option>
+                <option value="25.2048,55.2708">دبي</option>
+                <option value="31.9539,35.9106">عمّان</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- الشبكة الرئيسية -->
+    <main class="grid-main">
+      <!-- العمود الأيمن: مؤقت Flip-Clock + الساعات الأسبوعية واليومية والإنجازات -->
+      <div class="col-stack">
+        <!-- 2. مؤقت التركيز 50 دقيقة + خلفية مطر على البحر + أصوات -->
+        <section class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">⏱️ مؤقت التركيز (Flip-Clock)</h2>
+            <span id="timerStatusPill" class="pill">جلسة تركيز 50 دقيقة</span>
+          </div>
+
+          <div class="presets-row">
+            <button type="button" class="btn btn-sm preset-btn active" data-mins="50">50 د</button>
+            <button type="button" class="btn btn-sm preset-btn" data-mins="25">25 د</button>
+            <button type="button" class="btn btn-sm preset-btn" data-mins="15">15 د</button>
+            <input id="customMinsInput" class="input" type="number" min="1" max="240" placeholder="دقائق مخصصة" style="width:128px;" />
+            <button id="applyCustomMinsBtn" type="button" class="btn btn-sm">تطبيق</button>
+          </div>
+
+          <div class="flip-stage">
+            <canvas id="rainSeaCanvas" class="rain-sea-canvas" aria-hidden="true"></canvas>
+            <div id="flipMinsCard" class="flip-card">
+              <span id="flipMins" class="flip-num">50</span>
+            </div>
+            <span class="flip-colon">:</span>
+            <div id="flipSecsCard" class="flip-card">
+              <span id="flipSecs" class="flip-num">00</span>
+            </div>
+          </div>
+
+          <div class="timer-actions">
+            <button id="startPauseBtn" type="button" class="btn btn-primary">تشغيل</button>
+            <button id="resetTimerBtn" type="button" class="btn">إعادة ضبط</button>
+          </div>
+
+          <div class="ambient-box">
+            <div style="font-size:0.84rem;font-weight:700;">🎧 أصوات هادئة للتركيز</div>
+            <div class="ambient-btns">
+              <button id="rainBtn" type="button" class="btn btn-sm sound-btn" data-mode="rain">🌧️ مطر</button>
+              <button id="seaBtn" type="button" class="btn btn-sm sound-btn" data-mode="sea">🌊 بحر</button>
+              <button id="mixBtn" type="button" class="btn btn-sm sound-btn" data-mode="mix">🌧️🌊 مطر + بحر</button>
+              <button id="muteBtn" type="button" class="btn btn-sm btn-danger" data-mode="off">⏹️ إيقاف الصوت</button>
+            </div>
+            <div class="volume-row">
+              <span>مستوى الصوت:</span>
+              <input id="volumeSlider" type="range" min="0" max="100" value="45" aria-label="مستوى الصوت" />
+              <span id="volumeLabel">45%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. الساعات الأسبوعية وساعات اليوم وسجل الإنجازات المنجزة -->
+        <section class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">📊 الساعات الأسبوعية والإنجازات</h2>
+            <span id="weeklyHoursBadge" class="pill ok">0.0 ساعة هذا الأسبوع</span>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat-tile">
+              <div class="stat-label">ساعات الأسبوع</div>
+              <div id="statWeeklyHours" class="stat-val">0.0 س</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">إنجازات الأسبوع</div>
+              <div id="statWeeklyAch" class="stat-val" style="color:var(--good);">0</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-label">إجمالي نقاطي</div>
+              <div id="statMyPoints" class="stat-val" style="color:var(--warn);">0</div>
+            </div>
+          </div>
+
+          <div id="weekBars" class="week-bars" aria-label="توزيع دقائق المذاكرة خلال الأسبوع"></div>
+
+          <!-- ساعات اليوم مباشرة تحت الأسبوع -->
+          <div class="daily-hours-box" aria-label="ساعات اليوم">
+            <div class="daily-hours-head">
+              <div>
+                <div style="font-size:0.88rem;font-weight:800;">🕒 ساعات اليوم</div>
+                <div id="dailyHoursSub" class="log-meta">اليوم: 0.0 ساعة (0 دقيقة)</div>
+              </div>
+              <span id="dailyHoursBadge" class="pill">0.0 س اليوم</span>
+            </div>
+            <div class="daily-quick-row">
+              <button type="button" class="btn btn-sm" data-quick-day-mins="15">+15 د لليوم</button>
+              <button type="button" class="btn btn-sm" data-quick-day-mins="30">+30 د لليوم</button>
+              <button type="button" class="btn btn-sm" data-quick-day-mins="60">+60 د لليوم</button>
+            </div>
+          </div>
+
+          <div style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">سجل الإنجازات المنجزة تلقائياً</div>
+          <div id="achievementsList" class="log-list">
+            <div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدفاً أو محاضرة لتظهر هنا.</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- العمود الأيسر: لوحة التنافس والمقارنة الأسبوعية + أهداف اليوم + المواد الأربع -->
+      <div class="col-stack">
+        <!-- 4. لوحة التنافس والمقارنة الأسبوعية اللحظية -->
+        <section class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">🏆 التنافس والمقارنة الأسبوعية</h2>
+            <span id="syncStatusPill" class="pill warn">جاري الاتصال...</span>
+          </div>
+
+          <div class="room-bar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:0.82rem;color:var(--text-muted);">رمز الغرفة:</span>
+              <input id="roomCodeInput" class="input" type="text" maxlength="20" style="width:130px;padding:6px 10px;" aria-label="رمز الغرفة" />
+              <button id="joinRoomBtn" type="button" class="btn btn-sm btn-primary">انضمام</button>
+            </div>
+            <span id="roomPathNote" class="log-meta">study_rooms/STUDY_ROOM_1/members</span>
+          </div>
+
+          <div id="leaderboardList" class="leaderboard-list"></div>
+
+          <div style="font-size:0.86rem;font-weight:800;margin-bottom:6px;">مقارنة الأسبوع (ساعات ومهام منجزة)</div>
+          <div style="overflow-x:auto;">
+            <table class="weekly-cmp-table">
+              <thead>
+                <tr>
+                  <th>المتنافس</th>
+                  <th>ساعات الأسبوع</th>
+                  <th>مهام الأسبوع</th>
+                  <th>النقاط</th>
+                </tr>
+              </thead>
+              <tbody id="weeklyCmpBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. أهداف مذاكرة اليوم -->
+        <section class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">🎯 أهداف مذاكرة اليوم</h2>
+            <span class="pill">+15 نقطة لكل هدف</span>
+          </div>
+
+          <form id="taskForm" class="form-row">
+            <input id="taskTitleInput" class="input" type="text" placeholder="أضف هدفاً (مثلاً: حل 30 سؤال تاريخ)..." required />
+            <input id="taskTimeInput" class="input" type="time" style="max-width:130px;" aria-label="وقت الهدف" />
+            <button type="submit" class="btn btn-primary btn-sm">إضافة +</button>
+          </form>
+
+          <div id="taskList" class="task-list"></div>
+        </section>
+
+        <!-- 6. المواد الأربع ومحاضراتها مع تعديل وقت المحاضرة -->
+        <section class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">📚 المواد والمحاضرات</h2>
+            <span class="pill">+20 نقطة + وقت المحاضرة</span>
+          </div>
+
+          <div id="subjectsContainer"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // إعدادات Firebase للمشروع
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDavGnBlkGheavWFzNNJnIbG3yG7WLplAQ",
+        authDomain: "study-8d138.firebaseapp.com",
+        databaseURL: "https://study-8d138-default-rtdb.firebaseio.com",
+        projectId: "study-8d138",
+        storageBucket: "study-8d138.firebasestorage.app",
+        messagingSenderId: "298480371713",
+        appId: "1:298480371713:web:5eacc3254f516ff8c3d800",
+        measurementId: "G-4Z8GNRSGVP"
+      };
+
+      // المواد الأربع المعتمدة فقط
+      const ALLOWED_SUBJECTS = [
+        { id: "sub_history", name: "التاريخ" },
+        { id: "sub_arabic", name: "العربي" },
+        { id: "sub_math", name: "الرياضيات" },
+        { id: "sub_english", name: "الإنجليزي" }
+      ];
+
+      // هوية ثابتة للمستخدم بدون تكرار أو مستخدمين وهميين
+      const UID_KEY = "mozakra_fixed_uid_v1";
+      let myUid = localStorage.getItem(UID_KEY);
+      if (!myUid) {
+        myUid = "user_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+        localStorage.setItem(UID_KEY, myUid);
+      }
+
+      const STORAGE_KEY = "mozakra_state_" + myUid;
+      const ROOM_STORAGE_KEY = "mozakra_room_code_v1";
+      const ROOM_FALLBACK_PREFIX = "mozakra_room_cache_";
+
+      function getWeekStartISO(date = new Date()) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const diff = (d.getDay() + 1) % 7;
+        d.setDate(d.getDate() - diff);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function todayISO() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function normalizeSubjects(rawSubjects) {
+        const mapById = new Map();
+        const mapByName = new Map();
+        if (Array.isArray(rawSubjects)) {
+          for (const s of rawSubjects) {
+            if (!s) continue;
+            const cleanLectures = Array.isArray(s.lectures)
+              ? s.lectures
+                  .map((l, i) => ({
+                    id: String(l.id || "lec_" + i + "_" + Math.random().toString(36).slice(2, 6)),
+                    title: String(l.title || "").trim(),
+                    durationMins: Math.max(1, Math.min(600, Number(l.durationMins) || 45)),
+                    scheduledTime: typeof l.scheduledTime === "string" ? l.scheduledTime : "",
+                    done: Boolean(l.done)
+                  }))
+                  .filter((l) => l.title)
+              : [];
+            if (s.id) mapById.set(String(s.id), cleanLectures);
+            if (s.name) mapByName.set(String(s.name).trim(), cleanLectures);
+          }
+        }
+        return ALLOWED_SUBJECTS.map((base) => ({
+          id: base.id,
+          name: base.name,
+          lectures: mapById.get(base.id) || mapByName.get(base.name) || []
+        }));
+      }
+
+      function defaultState() {
+        return {
+          profile: {
+            name: "طالب مجتهد",
+            color: "#38bdf8"
+          },
+          points: 0,
+          studyMinutesByDay: {},
+          achievements: [],
+          tasks: [],
+          subjects: normalizeSubjects([])
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            profile: {
+              name: typeof parsed.profile?.name === "string" && parsed.profile.name.trim() ? parsed.profile.name.trim() : base.profile.name,
+              color: typeof parsed.profile?.color === "string" ? parsed.profile.color : base.profile.color
+            },
+            points: Number(parsed.points) || 0,
+            studyMinutesByDay: parsed.studyMinutesByDay && typeof parsed.studyMinutesByDay === "object" ? parsed.studyMinutesByDay : {},
+            achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+            subjects: normalizeSubjects(parsed.subjects)
+          };
+        } catch (err) {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      let currentRoom = (localStorage.getItem(ROOM_STORAGE_KEY) || "STUDY_ROOM_1").trim().replace(/[^a-zA-Z0-9_-]/g, "_") || "STUDY_ROOM_1";
+      let remoteMembers = {};
+      let dbMembersRef = null;
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function getWeeklyMinutes(st = state) {
+        const weekStart = getWeekStartISO();
+        let total = 0;
+        for (const [day, mins] of Object.entries(st.studyMinutesByDay || {})) {
+          if (day >= weekStart) {
+            total += Number(mins) || 0;
+          }
+        }
+        return total;
+      }
+
+      function getTodayMinutes(st = state) {
+        return Number(st.studyMinutesByDay?.[todayISO()]) || 0;
+      }
+
+      function getWeeklyAchievementsCount(st = state) {
+        const weekStart = getWeekStartISO();
+        return (st.achievements || []).filter((a) => (a.dateISO || "") >= weekStart).length;
+      }
+
+      function getWeeklyTasksCompletedCount(st = state) {
+        const weekStart = getWeekStartISO();
+        return (st.achievements || []).filter((a) => (a.dateISO || "") >= weekStart && (a.type === "task" || a.type === "lecture")).length;
+      }
+
+      function logAchievement(title, type, ptsEarned, minsEarned) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        state.achievements.unshift({
+          id: "ach_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          title,
+          type,
+          points: Number(ptsEarned) || 0,
+          minutes: Number(minsEarned) || 0,
+          dateISO: todayISO(),
+          timeStr
+        });
+        if (state.achievements.length > 80) {
+          state.achievements.length = 80;
+        }
+      }
+
+      function addStudyMinutes(mins, label, ptsBonus = null, recordAch = true) {
+        const cleanMins = Math.max(1, Math.round(Number(mins) || 0));
+        const dKey = todayISO();
+        state.studyMinutesByDay[dKey] = (Number(state.studyMinutesByDay[dKey]) || 0) + cleanMins;
+        const pts = ptsBonus !== null ? Number(ptsBonus) : Math.max(10, Math.round(cleanMins * 0.6));
+        state.points += pts;
+        if (recordAch) {
+          logAchievement(label || `إتمام جلسة مذاكرة (${cleanMins} دقيقة)`, "session", pts, cleanMins);
+        }
+        saveAndSync();
+      }
+
+      function buildMemberRecord() {
+        return {
+          uid: myUid,
+          name: state.profile.name,
+          color: state.profile.color,
+          points: Number(state.points) || 0,
+          weeklyMinutes: getWeeklyMinutes(state),
+          weeklyHours: Number((getWeeklyMinutes(state) / 60).toFixed(2)),
+          weeklyTasks: getWeeklyTasksCompletedCount(state),
+          weeklyAchievements: getWeeklyAchievementsCount(state),
+          updatedAt: Date.now()
+        };
+      }
+
+      function saveLocalRoomCache(record) {
+        try {
+          const key = ROOM_FALLBACK_PREFIX + currentRoom;
+          const map = JSON.parse(localStorage.getItem(key) || "{}");
+          map[myUid] = record;
+          localStorage.setItem(key, JSON.stringify(map));
+        } catch (_) {}
+      }
+
+      function loadLocalRoomCache() {
+        try {
+          const key = ROOM_FALLBACK_PREFIX + currentRoom;
+          return JSON.parse(localStorage.getItem(key) || "{}");
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveAndSync() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+
+        const rec = buildMemberRecord();
+        saveLocalRoomCache(rec);
+        renderAll();
+
+        if (dbMembersRef) {
+          dbMembersRef.child(myUid).set(rec).catch(() => {});
+        }
+      }
+
+      function initFirebaseRoom(roomCode) {
+        currentRoom = roomCode;
+        localStorage.setItem(ROOM_STORAGE_KEY, currentRoom);
+        document.getElementById("roomCodeInput").value = currentRoom;
+        document.getElementById("roomPathNote").textContent = `study_rooms/${currentRoom}/members`;
+
+        remoteMembers = loadLocalRoomCache();
+        remoteMembers[myUid] = buildMemberRecord();
+        renderLeaderboard();
+
+        if (dbMembersRef) {
+          dbMembersRef.off();
+          dbMembersRef = null;
+        }
+
+        const pill = document.getElementById("syncStatusPill");
+        if (!window.firebase || !FIREBASE_CONFIG.databaseURL) {
+          pill.className = "pill warn";
+          pill.textContent = "وضع محلي";
+          return;
+        }
+
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          const db = firebase.database();
+          const auth = firebase.auth();
+
+          auth.signInAnonymously()
+            .then((cred) => {
+              if (cred && cred.user && cred.user.uid) {
+                myUid = cred.user.uid;
+                localStorage.setItem(UID_KEY, myUid);
+              }
+
+              const rec = buildMemberRecord();
+              remoteMembers[myUid] = rec;
+              saveLocalRoomCache(rec);
+              renderLeaderboard();
+
+              dbMembersRef = db.ref(`study_rooms/${currentRoom}/members`);
+              dbMembersRef.child(myUid).set(rec).catch(() => {});
+
+              dbMembersRef.on(
+                "value",
+                (snap) => {
+                  const val = snap.val();
+                  const nextMap = {};
+                  if (val && typeof val === "object") {
+                    for (const [key, item] of Object.entries(val)) {
+                      if (item && typeof item === "object") {
+                        const id = item.uid || key;
+                        nextMap[id] = {
+                          uid: id,
+                          name: item.name || "متنافس",
+                          color: item.color || "#38bdf8",
+                          points: Number(item.points) || 0,
+                          weeklyMinutes: Number(item.weeklyMinutes) || 0,
+                          weeklyHours: Number(item.weeklyHours) || Number(((Number(item.weeklyMinutes) || 0) / 60).toFixed(2)),
+                          weeklyTasks: Number(item.weeklyTasks) || 0,
+                          weeklyAchievements: Number(item.weeklyAchievements) || 0,
+                          updatedAt: Number(item.updatedAt) || 0
+                        };
+                      }
+                    }
+                  }
+                  nextMap[myUid] = buildMemberRecord();
+                  remoteMembers = nextMap;
+                  pill.className = "pill ok";
+                  pill.textContent = `متصل لحظياً • ${currentRoom}`;
+                  renderLeaderboard();
+                },
+                () => {
+                  pill.className = "pill warn";
+                  pill.textContent = "مزامنة محلية نشطة";
+                  renderLeaderboard();
+                }
+              );
+            })
+            .catch(() => {
+              pill.className = "pill warn";
+              pill.textContent = "مزامنة محلية نشطة";
+              renderLeaderboard();
+            });
+        } catch (err) {
+          pill.className = "pill warn";
+          pill.textContent = "مزامنة محلية نشطة";
+        }
+      }
+
+      // الساعة والتاريخ الحي
+      function updateClock() {
+        const now = new Date();
+        document.getElementById("liveClock").textContent = now.toLocaleTimeString("ar-EG", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        document.getElementById("liveDate").textContent = now.toLocaleDateString("ar-EG", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // حالة الطقس بجانب التاريخ
+      function mapWeatherCode(code) {
+        const c = Number(code);
+        if (c === 0) return { icon: "☀️", desc: "سماء صافية" };
+        if (c === 1 || c === 2) return { icon: "🌤️", desc: "غائم جزئياً" };
+        if (c === 3) return { icon: "☁️", desc: "غائم" };
+        if (c === 45 || c === 48) return { icon: "🌫️", desc: "ضباب" };
+        if (c >= 51 && c <= 57) return { icon: "🌦️", desc: "رذاذ مطر" };
+        if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return { icon: "🌧️", desc: "ممطر" };
+        if (c >= 95) return { icon: "⛈️", desc: "عواصف رعدية" };
+        return { icon: "🌤️", desc: "معتدل" };
+      }
+
+      const weatherCitySelect = document.getElementById("weatherCitySelect");
+      const weatherIconEl = document.getElementById("weatherIcon");
+      const weatherTempEl = document.getElementById("weatherTemp");
+      const weatherDescEl = document.getElementById("weatherDesc");
+
+      async function refreshWeather() {
+        const [lat, lon] = (weatherCitySelect.value || "30.0444,31.2357").split(",");
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,weather_code&timezone=auto`;
+          const resp = await fetch(url);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const cur = data?.current;
+          if (cur && typeof cur.temperature_2m === "number") {
+            const info = mapWeatherCode(cur.weather_code);
+            weatherIconEl.textContent = info.icon;
+            weatherTempEl.textContent = `${Math.round(cur.temperature_2m)}°C`;
+            weatherDescEl.textContent = info.desc;
+          }
+        } catch (_) {}
+      }
+
+      weatherCitySelect.addEventListener("change", refreshWeather);
+      refreshWeather();
+      setInterval(refreshWeather, 15 * 60 * 1000);
+
+      // الاسم واللون
+      const userNameInput = document.getElementById("userNameInput");
+      const userAvatar = document.getElementById("userAvatar");
+      const colorPicker = document.getElementById("colorPicker");
+
+      function syncHeaderUserUI() {
+        userNameInput.value = state.profile.name;
+        userAvatar.textContent = (state.profile.name.trim()[0] || "ط").toUpperCase();
+        userAvatar.style.background = state.profile.color;
+        colorPicker.querySelectorAll(".color-swatch").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.color === state.profile.color);
+        });
+      }
+
+      userNameInput.addEventListener("change", () => {
+        const clean = userNameInput.value.trim();
+        state.profile.name = clean || "طالب مجتهد";
+        saveAndSync();
+        showToast("تم حفظ اسمك وتحديث مركزك");
+      });
+
+      colorPicker.addEventListener("click", (e) => {
+        const btn = e.target.closest(".color-swatch");
+        if (!btn) return;
+        state.profile.color = btn.dataset.color;
+        saveAndSync();
+      });
+
+      // مشهد المطر على البحر خلف عداد 50 دقيقة ومؤقت Flip-Clock وأصوات مطر / بحر / مطر + بحر
+      const rainSeaCanvas = document.getElementById("rainSeaCanvas");
+      const rainSeaCtx = rainSeaCanvas.getContext("2d");
+      let drops = [];
+      let wavePhase = 0;
+
+      function resizeRainSeaCanvas() {
+        const stage = rainSeaCanvas.parentElement;
+        if (!stage) return;
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.round(rect.width));
+        const h = Math.max(150, Math.round(rect.height));
+        rainSeaCanvas.width = w * dpr;
+        rainSeaCanvas.height = h * dpr;
+        rainSeaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.min(75, Math.max(26, Math.round(w / 10)));
+        drops = Array.from({ length: count }, () => ({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          len: 9 + Math.random() * 12,
+          speed: 3.4 + Math.random() * 3.8,
+          alpha: 0.16 + Math.random() * 0.28
+        }));
+      }
+
+      function renderRainSeaFrame() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rainSeaCanvas.width / dpr;
+        const h = rainSeaCanvas.height / dpr;
+        if (w > 0 && h > 0) {
+          rainSeaCtx.clearRect(0, 0, w, h);
+
+          const seaTop = h * 0.66;
+          const seaGrad = rainSeaCtx.createLinearGradient(0, seaTop, 0, h);
+          seaGrad.addColorStop(0, "rgba(14, 116, 144, 0.24)");
+          seaGrad.addColorStop(1, "rgba(3, 105, 161, 0.42)");
+          rainSeaCtx.fillStyle = seaGrad;
+          rainSeaCtx.fillRect(0, seaTop, w, h - seaTop);
+
+          wavePhase += 0.032;
+          for (let row = 0; row < 3; row++) {
+            rainSeaCtx.beginPath();
+            const baseY = seaTop + row * 12 + 4;
+            for (let x = 0; x <= w; x += 12) {
+              const y = baseY + Math.sin(x * 0.025 + wavePhase + row * 1.4) * (3.2 - row * 0.6);
+              if (x === 0) rainSeaCtx.moveTo(x, y);
+              else rainSeaCtx.lineTo(x, y);
+            }
+            rainSeaCtx.strokeStyle = `rgba(125, 211, 252, ${0.22 - row * 0.05})`;
+            rainSeaCtx.lineWidth = 1.6;
+            rainSeaCtx.stroke();
+          }
+
+          rainSeaCtx.lineWidth = 1.3;
+          for (const d of drops) {
+            rainSeaCtx.strokeStyle = `rgba(186, 230, 253, ${d.alpha})`;
+            rainSeaCtx.beginPath();
+            rainSeaCtx.moveTo(d.x, d.y);
+            rainSeaCtx.lineTo(d.x - d.len * 0.24, d.y + d.len);
+            rainSeaCtx.stroke();
+
+            d.x -= d.speed * 0.24;
+            d.y += d.speed;
+            if (d.y > h || d.x < -20) {
+              d.x = Math.random() * (w + 40);
+              d.y = -15;
+            }
+          }
+        }
+        requestAnimationFrame(renderRainSeaFrame);
+      }
+
+      window.addEventListener("resize", resizeRainSeaCanvas);
+      resizeRainSeaCanvas();
+      requestAnimationFrame(renderRainSeaFrame);
+
+      let timerMinutes = 50;
+      let secondsLeft = timerMinutes * 60;
+      let timerId = null;
+      let isRunning = false;
+
+      const flipMinsEl = document.getElementById("flipMins");
+      const flipSecsEl = document.getElementById("flipSecs");
+      const flipMinsCard = document.getElementById("flipMinsCard");
+      const startPauseBtn = document.getElementById("startPauseBtn");
+      const timerStatusPill = document.getElementById("timerStatusPill");
+
+      function renderTimerDisplay(pulseMins = false) {
+        const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+        const s = String(secondsLeft % 60).padStart(2, "0");
+        if (flipMinsEl.textContent !== m) {
+          flipMinsEl.textContent = m;
+          if (pulseMins) {
+            flipMinsCard.classList.remove("flip-pulse");
+            void flipMinsCard.offsetWidth;
+            flipMinsCard.classList.add("flip-pulse");
+          }
+        }
+        flipSecsEl.textContent = s;
+      }
+
+      function setPresetMinutes(mins) {
+        const m = Math.max(1, Math.min(240, Number(mins) || 50));
+        clearInterval(timerId);
+        isRunning = false;
+        startPauseBtn.textContent = "تشغيل";
+        timerStatusPill.className = "pill";
+        timerStatusPill.textContent = `جلسة تركيز ${m} دقيقة`;
+        timerMinutes = m;
+        secondsLeft = m * 60;
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.mins) === m);
+        });
+        renderTimerDisplay(true);
+      }
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setPresetMinutes(btn.dataset.mins));
+      });
+
+      document.getElementById("applyCustomMinsBtn").addEventListener("click", () => {
+        const val = parseInt(document.getElementById("customMinsInput").value, 10);
+        if (!val || val < 1 || val > 240) {
+          showToast("أدخل عدداً بين 1 و 240 دقيقة");
+          return;
+        }
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        setPresetMinutes(val);
+      });
+
+      startPauseBtn.addEventListener("click", () => {
+        if (isRunning) {
+          clearInterval(timerId);
+          isRunning = false;
+          startPauseBtn.textContent = "استئناف";
+          timerStatusPill.className = "pill warn";
+          timerStatusPill.textContent = "متوقف مؤقتاً";
+          return;
+        }
+
+        isRunning = true;
+        startPauseBtn.textContent = "إيقاف مؤقت";
+        timerStatusPill.className = "pill ok";
+        timerStatusPill.textContent = "جاري التركيز...";
+
+        timerId = setInterval(() => {
+          if (secondsLeft > 0) {
+            const prevM = Math.floor(secondsLeft / 60);
+            secondsLeft -= 1;
+            const nextM = Math.floor(secondsLeft / 60);
+            renderTimerDisplay(prevM !== nextM);
+          } else {
+            clearInterval(timerId);
+            isRunning = false;
+            startPauseBtn.textContent = "تشغيل";
+            timerStatusPill.className = "pill ok";
+            timerStatusPill.textContent = "اكتملت الجلسة!";
+            const completedMins = timerMinutes;
+            secondsLeft = timerMinutes * 60;
+            renderTimerDisplay(true);
+            addStudyMinutes(completedMins, `إتمام جلسة تركيز (${completedMins} دقيقة)`);
+            showToast(`أحسنت! أتممت ${completedMins} دقيقة وتم تسجيل إنجازك`);
+          }
+        }, 1000);
+      });
+
+      document.getElementById("resetTimerBtn").addEventListener("click", () => {
+        setPresetMinutes(timerMinutes);
+      });
+
+      // Web Audio API: مطر / بحر / مطر + بحر
+      let audioCtx = null;
+      let masterGain = null;
+      let activeSoundNodes = [];
+      let currentSoundMode = "off";
+
+      function stopAmbientSound() {
+        activeSoundNodes.forEach((n) => {
+          try {
+            if (typeof n.stop === "function") n.stop();
+            if (typeof n.disconnect === "function") n.disconnect();
+          } catch (_) {}
+        });
+        activeSoundNodes = [];
+        currentSoundMode = "off";
+        document.querySelectorAll(".sound-btn").forEach((b) => b.classList.remove("active"));
+      }
+
+      function createNoiseBuffer(ctx, seconds = 3) {
+        const length = ctx.sampleRate * seconds;
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      function addRainGraph(ctx, dest, gainLevel) {
+        const src = ctx.createBufferSource();
+        src.buffer = createNoiseBuffer(ctx, 3);
+        src.loop = true;
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.value = 1400;
+        bandpass.Q.value = 0.65;
+
+        const highpass = ctx.createBiquadFilter();
+        highpass.type = "highpass";
+        highpass.frequency.value = 650;
+
+        const g = ctx.createGain();
+        g.gain.value = gainLevel;
+
+        src.connect(bandpass);
+        bandpass.connect(highpass);
+        highpass.connect(g);
+        g.connect(dest);
+        src.start();
+        activeSoundNodes.push(src, bandpass, highpass, g);
+      }
+
+      function addSeaGraph(ctx, dest, gainLevel) {
+        const src = ctx.createBufferSource();
+        src.buffer = createNoiseBuffer(ctx, 4);
+        src.loop = true;
+
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = "lowpass";
+        lowpass.frequency.value = 420;
+
+        const waveGain = ctx.createGain();
+        waveGain.gain.value = gainLevel * 0.7;
+
+        const lfo = ctx.createOscillator();
+        lfo.type = "sine";
+        lfo.frequency.value = 0.12;
+
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.value = gainLevel * 0.5;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(waveGain.gain);
+
+        src.connect(lowpass);
+        lowpass.connect(waveGain);
+        waveGain.connect(dest);
+
+        src.start();
+        lfo.start();
+        activeSoundNodes.push(src, lowpass, waveGain, lfo, lfoGain);
+      }
+
+      function toggleSoundMode(mode) {
+        if (mode === "off" || currentSoundMode === mode) {
+          stopAmbientSound();
+          showToast("تم إيقاف الصوت");
+          return;
+        }
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          showToast("المتصفح لا يدعم Web Audio API");
+          return;
+        }
+
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = Number(document.getElementById("volumeSlider").value) / 100;
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        stopAmbientSound();
+        currentSoundMode = mode;
+
+        if (mode === "rain") {
+          addRainGraph(audioCtx, masterGain, 0.55);
+          document.getElementById("rainBtn").classList.add("active");
+          showToast("تشغيل صوت المطر");
+        } else if (mode === "sea") {
+          addSeaGraph(audioCtx, masterGain, 0.65);
+          document.getElementById("seaBtn").classList.add("active");
+          showToast("تشغيل صوت البحر");
+        } else if (mode === "mix") {
+          addRainGraph(audioCtx, masterGain, 0.38);
+          addSeaGraph(audioCtx, masterGain, 0.45);
+          document.getElementById("mixBtn").classList.add("active");
+          showToast("تشغيل مزيج المطر والبحر");
+        }
+      }
+
+      document.getElementById("rainBtn").addEventListener("click", () => toggleSoundMode("rain"));
+      document.getElementById("seaBtn").addEventListener("click", () => toggleSoundMode("sea"));
+      document.getElementById("mixBtn").addEventListener("click", () => toggleSoundMode("mix"));
+      document.getElementById("muteBtn").addEventListener("click", () => toggleSoundMode("off"));
+
+      const volumeSlider = document.getElementById("volumeSlider");
+      const volumeLabel = document.getElementById("volumeLabel");
+      volumeSlider.addEventListener("input", () => {
+        const v = Number(volumeSlider.value);
+        volumeLabel.textContent = v + "%";
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(v / 100, audioCtx.currentTime, 0.02);
+        }
+      });
+
+      // الساعات الأسبوعية وساعات اليوم وسجل الإنجازات
+      function renderWeeklyAndAchievements() {
+        const weekMins = getWeeklyMinutes(state);
+        const weekHours = (weekMins / 60).toFixed(1);
+        const weekAchCount = getWeeklyAchievementsCount(state);
+        const todayMins = getTodayMinutes(state);
+        const todayHours = (todayMins / 60).toFixed(1);
+
+        document.getElementById("weeklyHoursBadge").textContent = `${weekHours} ساعة هذا الأسبوع`;
+        document.getElementById("statWeeklyHours").textContent = `${weekHours} س`;
+        document.getElementById("statWeeklyAch").textContent = String(weekAchCount);
+        document.getElementById("statMyPoints").textContent = String(state.points);
+        document.getElementById("dailyHoursBadge").textContent = `${todayHours} س اليوم`;
+        document.getElementById("dailyHoursSub").textContent = `اليوم: ${todayHours} ساعة (${todayMins} دقيقة)`;
+
+        const dayLabels = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+        const start = new Date(getWeekStartISO() + "T00:00:00");
+        const dayEntries = [];
+        let maxMins = 30;
+
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          const iso = d.toISOString().slice(0, 10);
+          const mins = Number(state.studyMinutesByDay[iso]) || 0;
+          if (mins > maxMins) maxMins = mins;
+          dayEntries.push({ label: dayLabels[i], mins });
+        }
+
+        const barsEl = document.getElementById("weekBars");
+        barsEl.innerHTML = dayEntries
+          .map((item) => {
+            const pct = Math.max(4, Math.round((item.mins / maxMins) * 100));
+            return `
+              <div class="day-col">
+                <span class="day-mins">${item.mins}د</span>
+                <div class="day-bar-wrap">
+                  <div class="day-bar" style="height:${pct}%;"></div>
+                </div>
+                <span class="day-name">${item.label}</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        const achListEl = document.getElementById("achievementsList");
+        if (!state.achievements.length) {
+          achListEl.innerHTML = `<div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدفاً أو محاضرة لتظهر هنا.</div>`;
+        } else {
+          achListEl.innerHTML = state.achievements
+            .slice(0, 20)
+            .map(
+              (a) => `
+              <div class="log-item">
+                <div>
+                  <div style="font-weight:700;">${escapeHtml(a.title)}</div>
+                  <div class="log-meta">${escapeHtml(a.dateISO)} • ${escapeHtml(a.timeStr || "")}</div>
+                </div>
+                <span class="pill ok">+${Number(a.points) || 0} ن</span>
+              </div>
+            `
+            )
+            .join("");
+        }
+      }
+
+      document.querySelectorAll("[data-quick-day-mins]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mins = Number(btn.dataset.quickDayMins) || 15;
+          addStudyMinutes(mins, `تسجيل مذاكرة يومية (${mins} دقيقة)`);
+          showToast(`تمت إضافة ${mins} دقيقة لساعات اليوم والأسبوع`);
+        });
+      });
+
+      // أهداف مذاكرة اليوم
+      document.getElementById("taskForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("taskTitleInput");
+        const timeInput = document.getElementById("taskTimeInput");
+        const title = input.value.trim();
+        if (!title) return;
+        state.tasks.unshift({
+          id: "t_" + Date.now(),
+          title,
+          time: timeInput.value || "",
+          done: false
+        });
+        input.value = "";
+        timeInput.value = "";
+        saveAndSync();
+      });
+
+      function renderTasks() {
+        const list = document.getElementById("taskList");
+        if (!state.tasks.length) {
+          list.innerHTML = `<div class="log-meta">لا توجد أهداف لليوم حالياً. أضف هدفك الأول.</div>`;
+          return;
+        }
+        list.innerHTML = state.tasks
+          .map(
+            (t) => `
+            <div class="item-row">
+              <label class="item-check">
+                <input type="checkbox" data-task-id="${escapeHtml(t.id)}" ${t.done ? "checked" : ""} />
+                <span class="${t.done ? "done-text" : ""}">${escapeHtml(t.title)}</span>
+                ${t.time ? `<span class="pill" style="margin-right:auto;">${escapeHtml(t.time)}</span>` : ""}
+              </label>
+              <button type="button" class="btn btn-sm btn-danger" data-del-task="${escapeHtml(t.id)}">حذف</button>
+            </div>
+          `
+          )
+          .join("");
+
+        list.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const task = state.tasks.find((item) => item.id === chk.dataset.taskId);
+            if (!task) return;
+            const prevDone = task.done;
+            task.done = chk.checked;
+            if (!prevDone && task.done) {
+              state.points += 15;
+              logAchievement(`إنجاز هدف: ${task.title}`, "task", 15, 0);
+              showToast("تم إنجاز الهدف (+15 نقطة)");
+            } else if (prevDone && !task.done) {
+              state.points = Math.max(0, state.points - 15);
+            }
+            saveAndSync();
+          });
+        });
+
+        list.querySelectorAll("[data-del-task]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.tasks = state.tasks.filter((item) => item.id !== btn.dataset.delTask);
+            saveAndSync();
+          });
+        });
+      }
+
+      // المواد الأربع ومحاضراتها مع تعديل وقت المحاضرة
+      function renderSubjects() {
+        const container = document.getElementById("subjectsContainer");
+        state.subjects = normalizeSubjects(state.subjects);
+
+        container.innerHTML = state.subjects
+          .map((sub) => {
+            const total = sub.lectures.length;
+            const done = sub.lectures.filter((l) => l.done).length;
+            const totalMins = sub.lectures.reduce((acc, l) => acc + (Number(l.durationMins) || 45), 0);
+            const pct = total ? Math.round((done / total) * 100) : 0;
+
+            return `
+              <div class="subject-card">
+                <div class="subject-head">
+                  <strong>${escapeHtml(sub.name)} (${done}/${total}) • ${totalMins} دقيقة</strong>
+                  <span class="pill">${pct}%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${pct}%;"></div>
+                </div>
+                <div class="form-row" style="margin-bottom:6px;">
+                  <input class="input" type="text" placeholder="عنوان محاضرة في ${escapeHtml(sub.name)}..." data-lec-input="${escapeHtml(sub.id)}" />
+                  <input class="input" type="number" min="1" max="600" value="45" title="مدة المحاضرة بالدقائق" data-lec-dur-new="${escapeHtml(sub.id)}" style="max-width:95px;" />
+                  <input class="input" type="time" title="موعد المحاضرة" data-lec-time-new="${escapeHtml(sub.id)}" style="max-width:118px;" />
+                  <button type="button" class="btn btn-sm btn-good" data-add-lec="${escapeHtml(sub.id)}">+ محاضرة</button>
+                </div>
+                <div class="lecture-list">
+                  ${sub.lectures
+                    .map(
+                      (lec) => `
+                      <div class="item-row">
+                        <label class="item-check">
+                          <input type="checkbox" data-lec-chk="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" ${lec.done ? "checked" : ""} />
+                          <span class="${lec.done ? "done-text" : ""}">${escapeHtml(lec.title)}</span>
+                        </label>
+                        <div class="lec-time-controls">
+                          <input class="input lec-dur-input" type="number" min="1" max="600" value="${Number(lec.durationMins) || 45}" title="تعديل مدة المحاضرة بالدقائق" data-lec-dur-edit="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" />
+                          <span class="log-meta">د</span>
+                          <input class="input lec-clock-input" type="time" value="${escapeHtml(lec.scheduledTime || "")}" title="تعديل موعد المحاضرة" data-lec-time-edit="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" />
+                          <button type="button" class="btn btn-sm" title="تحميل المدة على المؤقت" data-load-timer="${Number(lec.durationMins) || 45}">⏱️</button>
+                          <button type="button" class="btn btn-sm btn-danger" data-del-lec="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}">✕</button>
+                        </div>
+                      </div>
+                    `
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        container.querySelectorAll("[data-add-lec]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const subId = btn.dataset.addLec;
+            const input = container.querySelector(`[data-lec-input="${CSS.escape(subId)}"]`);
+            const durInput = container.querySelector(`[data-lec-dur-new="${CSS.escape(subId)}"]`);
+            const timeInput = container.querySelector(`[data-lec-time-new="${CSS.escape(subId)}"]`);
+            const title = input ? input.value.trim() : "";
+            if (!title) return;
+            const dur = Math.max(1, Math.min(600, parseInt(durInput?.value, 10) || 45));
+            const sched = timeInput ? timeInput.value : "";
+            const sub = state.subjects.find((s) => s.id === subId);
+            if (!sub) return;
+            sub.lectures.push({
+              id: "l_" + Date.now(),
+              title,
+              durationMins: dur,
+              scheduledTime: sched,
+              done: false
+            });
+            saveAndSync();
+          });
+        });
+
+        container.querySelectorAll("[data-lec-dur-edit]").forEach((inp) => {
+          inp.addEventListener("change", () => {
+            const [subId, lecId] = inp.dataset.lecDurEdit.split("::");
+            const sub = state.subjects.find((s) => s.id === subId);
+            const lec = sub?.lectures.find((l) => l.id === lecId);
+            if (!lec) return;
+            const newDur = Math.max(1, Math.min(600, parseInt(inp.value, 10) || 45));
+            lec.durationMins = newDur;
+            saveAndSync();
+            showToast(`تم تعديل وقت المحاضرة إلى ${newDur} دقيقة`);
+          });
+        });
+
+        container.querySelectorAll("[data-lec-time-edit]").forEach((inp) => {
+          inp.addEventListener("change", () => {
+            const [subId, lecId] = inp.dataset.lecTimeEdit.split("::");
+            const sub = state.subjects.find((s) => s.id === subId);
+            const lec = sub?.lectures.find((l) => l.id === lecId);
+            if (!lec) return;
+            lec.scheduledTime = inp.value || "";
+            saveAndSync();
+            showToast("تم تحديث موعد المحاضرة");
+          });
+        });
+
+        container.querySelectorAll("[data-load-timer]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const mins = Number(btn.dataset.loadTimer) || 50;
+            document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+            setPresetMinutes(mins);
+            showToast(`تم ضبط مؤقت التركيز على ${mins} دقيقة`);
+          });
+        });
+
+        container.querySelectorAll("[data-lec-chk]").forEach((chk) => {
+          chk.addEventListener("change", () => {
+            const [subId, lecId] = chk.dataset.lecChk.split("::");
+            const sub = state.subjects.find((s) => s.id === subId);
+            const lec = sub?.lectures.find((l) => l.id === lecId);
+            if (!lec) return;
+            const prevDone = lec.done;
+            lec.done = chk.checked;
+            const mins = Math.max(1, Number(lec.durationMins) || 45);
+            if (!prevDone && lec.done) {
+              const dKey = todayISO();
+              state.studyMinutesByDay[dKey] = (Number(state.studyMinutesByDay[dKey]) || 0) + mins;
+              state.points += 20;
+              logAchievement(`إتمام محاضرة (${sub.name} • ${mins}د): ${lec.title}`, "lecture", 20, mins);
+              saveAndSync();
+              showToast(`تم إتمام المحاضرة (+20 نقطة و +${mins} دقيقة)`);
+            } else if (prevDone && !lec.done) {
+              state.points = Math.max(0, state.points - 20);
+              const dKey = todayISO();
+              state.studyMinutesByDay[dKey] = Math.max(0, (Number(state.studyMinutesByDay[dKey]) || 0) - mins);
+              saveAndSync();
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-del-lec]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const [subId, lecId] = btn.dataset.delLec.split("::");
+            const sub = state.subjects.find((s) => s.id === subId);
+            if (!sub) return;
+            sub.lectures = sub.lectures.filter((l) => l.id !== lecId);
+            saveAndSync();
+          });
+        });
+      }
+
+      // لوحة التنافس والمقارنة الأسبوعية
+      function renderLeaderboard() {
+        const listEl = document.getElementById("leaderboardList");
+        const cmpBody = document.getElementById("weeklyCmpBody");
+
+        const members = Object.values(remoteMembers || {}).filter((m) => m && m.uid);
+        if (!members.some((m) => m.uid === myUid)) {
+          members.push(buildMemberRecord());
+        }
+
+        members.sort((a, b) => {
+          if ((Number(b.points) || 0) !== (Number(a.points) || 0)) {
+            return (Number(b.points) || 0) - (Number(a.points) || 0);
+          }
+          return (Number(b.weeklyMinutes) || 0) - (Number(a.weeklyMinutes) || 0);
+        });
+
+        listEl.innerHTML = members
+          .map((m, idx) => {
+            const rank = idx + 1;
+            const rankClass = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
+            const isMe = m.uid === myUid;
+            const wHrs = (Number(m.weeklyMinutes || 0) / 60).toFixed(1);
+            const wTasks = Number(m.weeklyTasks || 0);
+
+            return `
+              <div class="leader-row ${isMe ? "me" : ""}">
+                <div class="rank-badge ${rankClass}">${rank}</div>
+                <div>
+                  <div class="leader-name-wrap">
+                    <span class="avatar-dot" style="width:24px;height:24px;font-size:0.75rem;background:${escapeHtml(m.color || "#38bdf8")};">${escapeHtml((m.name || "م")[0])}</span>
+                    <strong>${escapeHtml(m.name || "متنافس")}</strong>
+                    ${isMe ? `<span class="pill">أنت</span>` : ""}
+                  </div>
+                  <div class="leader-metrics">
+                    <span>⏱️ ${wHrs} ساعة هذا الأسبوع</span>
+                    <span>•</span>
+                    <span>✅ ${wTasks} مهام/محاضرات الأسبوع</span>
+                  </div>
+                </div>
+                <div class="leader-pts">${Number(m.points) || 0} ن</div>
+              </div>
+            `;
+          })
+          .join("");
+
+        cmpBody.innerHTML = members
+          .map((m) => {
+            const isMe = m.uid === myUid;
+            const wHrs = (Number(m.weeklyMinutes || 0) / 60).toFixed(1);
+            const wTasks = Number(m.weeklyTasks || 0);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(m.name || "متنافس")}</strong> ${isMe ? "(أنت)" : ""}</td>
+                <td>${wHrs} س</td>
+                <td>${wTasks}</td>
+                <td style="font-weight:800;color:var(--accent);">${Number(m.points) || 0}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("joinRoomBtn").addEventListener("click", () => {
+        const raw = document.getElementById("roomCodeInput").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+        if (!raw) {
+          showToast("أدخل رمز غرفة صالحاً");
+          return;
+        }
+        initFirebaseRoom(raw);
+        showToast(`تم الانضمام إلى الغرفة ${raw}`);
+      });
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function renderAll() {
+        syncHeaderUserUI();
+        renderWeeklyAndAchievements();
+        renderTasks();
+        renderSubjects();
+        renderLeaderboard();
+      }
+
+      renderTimerDisplay(false);
+      renderAll();
+      initFirebaseRoom(currentRoom);
+    })();
+  </script>
+</body>
+</html>
