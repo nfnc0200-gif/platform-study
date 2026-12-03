@@ -5,30 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>مذاكرة — لوحة التنافس والتركيز</title>
 
-  <!-- خطوط عربية عصرية -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Firebase Compat SDK للمزامنة اللحظية -->
+  <!-- Firebase Compat SDK للربط اللحظي بقاعدة البيانات -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
   <style>
     :root {
-      --bg-0: #060d1b;
-      --bg-1: #0c192e;
-      --glass: rgba(13, 25, 46, 0.84);
-      --glass-strong: rgba(17, 33, 60, 0.94);
-      --border: rgba(56, 189, 248, 0.24);
-      --border-glow: rgba(56, 189, 248, 0.52);
+      --bg-0: #060913;
+      --bg-1: #0b1021;
+      --glass: rgba(15, 23, 42, 0.72);
+      --glass-strong: rgba(20, 30, 54, 0.88);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.42);
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-2: #2dd4bf;
+      --accent-2: #818cf8;
       --good: #34d399;
-      --warn: #facc15;
+      --warn: #fbbf24;
       --danger: #fb7185;
       --radius-lg: 22px;
       --radius-md: 14px;
@@ -42,12 +36,12 @@
     }
 
     body {
-      font-family: "Cairo", "Tajawal", system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
       background:
-        radial-gradient(circle at 14% 8%, rgba(56, 189, 248, 0.16), transparent 45%),
-        radial-gradient(circle at 86% 14%, rgba(45, 212, 191, 0.12), transparent 44%),
-        radial-gradient(circle at 50% 95%, rgba(30, 64, 175, 0.22), transparent 52%),
-        linear-gradient(165deg, var(--bg-0) 0%, var(--bg-1) 55%, #071122 100%);
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(129, 140, 248, 0.16), transparent 44%),
+        radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.09), transparent 48%),
+        linear-gradient(160deg, var(--bg-0), var(--bg-1));
       color: var(--text-main);
       min-height: 100vh;
       line-height: 1.55;
@@ -66,12 +60,12 @@
 
     .card {
       background: var(--glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 18px;
-      box-shadow: 0 20px 44px -22px rgba(2, 6, 23, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.75);
     }
 
     .card-title-row {
@@ -84,7 +78,7 @@
     }
 
     .card-title {
-      font-size: 1.12rem;
+      font-size: 1.08rem;
       font-weight: 800;
       display: flex;
       align-items: center;
@@ -95,25 +89,25 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 11px;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.12);
       color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.32);
+      border: 1px solid rgba(56, 189, 248, 0.28);
     }
 
     .pill.ok {
-      background: rgba(52, 211, 153, 0.14);
+      background: rgba(52, 211, 153, 0.12);
       color: var(--good);
-      border-color: rgba(52, 211, 153, 0.34);
+      border-color: rgba(52, 211, 153, 0.3);
     }
 
     .pill.warn {
-      background: rgba(250, 204, 21, 0.14);
+      background: rgba(251, 191, 36, 0.12);
       color: var(--warn);
-      border-color: rgba(250, 204, 21, 0.34);
+      border-color: rgba(251, 191, 36, 0.3);
     }
 
     /* الشريط العلوي */
@@ -123,8 +117,6 @@
       justify-content: space-between;
       gap: 14px;
       flex-wrap: wrap;
-      background: linear-gradient(135deg, rgba(16, 32, 58, 0.9), rgba(10, 22, 42, 0.9));
-      border-color: rgba(56, 189, 248, 0.28);
     }
 
     .brand-group {
@@ -134,16 +126,15 @@
     }
 
     .brand-mark {
-      width: 46px;
-      height: 46px;
+      width: 44px;
+      height: 44px;
       border-radius: 14px;
-      background: linear-gradient(135deg, #38bdf8, #0284c7);
-      border: 1px solid rgba(186, 230, 253, 0.45);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       display: grid;
       place-items: center;
       font-weight: 900;
-      font-size: 1.3rem;
-      color: #041021;
+      font-size: 1.25rem;
+      color: #050814;
       box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
       flex-shrink: 0;
     }
@@ -151,6 +142,7 @@
     .brand-name {
       font-size: 1.35rem;
       font-weight: 900;
+      letter-spacing: -0.2px;
     }
 
     .brand-sub {
@@ -163,8 +155,8 @@
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
-      background: rgba(7, 15, 30, 0.75);
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 8px 12px;
     }
@@ -187,11 +179,11 @@
     }
 
     .input {
-      background: rgba(7, 15, 30, 0.84);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(6, 9, 19, 0.8);
+      border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       padding: 8px 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
@@ -202,8 +194,8 @@
     }
 
     .color-swatch {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       border: 2px solid transparent;
       cursor: pointer;
@@ -216,7 +208,24 @@
 
     .color-swatch.active {
       border-color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.6);
+    }
+
+    .clock-box {
+      text-align: left;
+      min-width: 150px;
+    }
+
+    .clock-time {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--accent);
+      direction: ltr;
+    }
+
+    .clock-date {
+      font-size: 0.76rem;
+      color: var(--text-muted);
     }
 
     .date-weather-group {
@@ -226,31 +235,14 @@
       flex-wrap: wrap;
     }
 
-    .clock-box {
-      text-align: left;
-      min-width: 150px;
-    }
-
-    .clock-time {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: var(--accent);
-      direction: ltr;
-    }
-
-    .clock-date {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
     .weather-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       padding: 6px 11px;
       border-radius: var(--radius-md);
-      background: rgba(14, 165, 233, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
       font-size: 0.82rem;
     }
 
@@ -267,8 +259,8 @@
     }
 
     .weather-city-select {
-      background: rgba(7, 15, 30, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(6, 9, 19, 0.82);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 2px 6px;
       font-size: 0.72rem;
@@ -279,11 +271,11 @@
 
     /* أزرار عامة */
     .btn {
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      background: rgba(24, 43, 74, 0.8);
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.72);
       border-radius: var(--radius-sm);
       padding: 8px 14px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
@@ -294,8 +286,8 @@
     }
 
     .btn:hover {
-      background: rgba(36, 62, 104, 0.92);
-      border-color: rgba(56, 189, 248, 0.44);
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(148, 163, 184, 0.35);
     }
 
     .btn:active {
@@ -303,25 +295,25 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #38bdf8, #2dd4bf);
-      color: #041021;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050814;
       border: none;
-      box-shadow: 0 8px 22px -8px rgba(56, 189, 248, 0.72);
+      box-shadow: 0 6px 20px -6px rgba(56, 189, 248, 0.65);
     }
 
     .btn-primary:hover {
-      filter: brightness(1.07);
+      filter: brightness(1.08);
     }
 
     .btn-good {
       background: rgba(52, 211, 153, 0.16);
-      border-color: rgba(52, 211, 153, 0.42);
+      border-color: rgba(52, 211, 153, 0.4);
       color: var(--good);
     }
 
     .btn-danger {
-      background: rgba(251, 113, 133, 0.14);
-      border-color: rgba(251, 113, 133, 0.36);
+      background: rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.35);
       color: var(--danger);
     }
 
@@ -331,7 +323,41 @@
       border-radius: 8px;
     }
 
-    /* الشبكة الرئيسية */
+    /* لوحة التحكم السريعة */
+    .quick-control-panel {
+      display: none;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quick-control-panel.open {
+      display: flex;
+    }
+
+    .qc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .qc-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* الشبكات الرئيسية */
     .grid-main {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -345,57 +371,121 @@
       gap: 16px;
     }
 
-    /* مؤقت Flip-Clock + مشهد مطر على البحر */
+    /* مؤقت Flip-Clock + مشهد مطر متحرك على البحر */
     .presets-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       align-items: center;
     }
 
     .preset-btn.active {
-      background: rgba(56, 189, 248, 0.22);
+      background: rgba(56, 189, 248, 0.2);
       border-color: var(--accent);
       color: var(--accent);
     }
 
-    .flip-stage {
+    .timer-visual-stage {
       position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: linear-gradient(180deg, #071224 0%, #0b2239 56%, #07192b 100%);
+      padding: 20px 14px 18px;
+      margin-bottom: 14px;
+      min-height: 225px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin: 12px 0 16px;
-      padding: 20px 14px;
-      border-radius: 20px;
-      overflow: hidden;
-      border: 1px solid rgba(56, 189, 248, 0.34);
-      background: linear-gradient(180deg, rgba(6, 16, 34, 0.95) 0%, rgba(11, 36, 62, 0.9) 58%, rgba(5, 22, 42, 0.96) 100%);
-      direction: ltr;
     }
 
-    .rain-sea-canvas {
+    .timer-visual-stage.cinema-active {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      border-radius: 0;
+      margin: 0;
+      min-height: 100vh;
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      padding: 28px;
+      justify-content: center;
+    }
+
+    .rain-canvas {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      display: block;
-      z-index: 0;
       pointer-events: none;
+      z-index: 1;
+    }
+
+    .sea-horizon {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34%;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, 0.22), transparent 70%),
+        linear-gradient(180deg, rgba(14, 116, 144, 0.28) 0%, rgba(4, 18, 34, 0.88) 100%);
+      border-top: 1px solid rgba(125, 211, 252, 0.16);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .flip-stage {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      direction: ltr;
+    }
+
+    .cinema-active .flip-card {
+      width: 148px;
+      height: 156px;
+    }
+
+    .cinema-active .flip-num {
+      font-size: 4.4rem;
+    }
+
+    .cinema-top-bar {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cinema-controls {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 16px;
     }
 
     .flip-card {
       position: relative;
-      z-index: 1;
-      width: 114px;
-      height: 120px;
+      width: 112px;
+      height: 118px;
       border-radius: 18px;
-      background: linear-gradient(180deg, rgba(20, 36, 64, 0.88) 0%, rgba(11, 21, 40, 0.85) 49%, rgba(7, 14, 28, 0.9) 51%, rgba(16, 30, 56, 0.88) 100%);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      border: 1px solid rgba(56, 189, 248, 0.36);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 28px -12px rgba(0, 0, 0, 0.88);
+      background: linear-gradient(180deg, rgba(22, 34, 59, 0.92) 0%, rgba(13, 21, 38, 0.92) 49%, rgba(8, 13, 24, 0.94) 51%, rgba(17, 28, 50, 0.92) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 28px -12px rgba(0, 0, 0, 0.85);
       display: grid;
       place-items: center;
       overflow: hidden;
@@ -408,12 +498,12 @@
       right: 0;
       top: 50%;
       height: 2px;
-      background: rgba(2, 6, 16, 0.92);
+      background: rgba(2, 6, 16, 0.9);
       transform: translateY(-50%);
     }
 
     .flip-num {
-      font-size: 3.35rem;
+      font-size: 3.3rem;
       font-weight: 900;
       letter-spacing: 2px;
       color: #ffffff;
@@ -422,8 +512,6 @@
     }
 
     .flip-colon {
-      position: relative;
-      z-index: 1;
       font-size: 2.5rem;
       font-weight: 900;
       color: var(--accent);
@@ -445,12 +533,12 @@
       justify-content: center;
       gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .ambient-box {
-      background: rgba(7, 15, 30, 0.72);
-      border: 1px solid rgba(56, 189, 248, 0.18);
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px;
       display: flex;
@@ -484,7 +572,7 @@
       cursor: pointer;
     }
 
-    /* ساعات الأسبوع وساعات اليوم والإنجازات */
+    /* ساعات الأسبوع وساعات اليوم والأهداف والمواظبة والمواد */
     .stats-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -493,8 +581,8 @@
     }
 
     .stat-tile {
-      background: rgba(7, 15, 30, 0.72);
-      border: 1px solid rgba(56, 189, 248, 0.18);
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px;
     }
@@ -511,6 +599,32 @@
       margin-top: 2px;
     }
 
+    .goal-progress-box {
+      background: rgba(7, 15, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .goal-targets-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .goal-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .week-bars {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -518,10 +632,10 @@
       align-items: end;
       height: 110px;
       padding: 10px 8px 6px;
-      background: rgba(7, 15, 30, 0.62);
-      border: 1px solid rgba(56, 189, 248, 0.16);
+      background: rgba(6, 9, 19, 0.55);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .day-col {
@@ -537,7 +651,7 @@
       width: 100%;
       max-width: 34px;
       height: 66px;
-      background: rgba(148, 163, 184, 0.14);
+      background: rgba(148, 163, 184, 0.12);
       border-radius: 8px;
       display: flex;
       align-items: flex-end;
@@ -564,20 +678,23 @@
     }
 
     .daily-hours-box {
-      background: rgba(7, 15, 30, 0.72);
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(7, 15, 30, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: var(--radius-md);
-      padding: 12px;
+      padding: 11px 12px;
       margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .daily-hours-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-bottom: 8px;
     }
 
     .daily-quick-row {
@@ -587,11 +704,29 @@
       flex-wrap: wrap;
     }
 
+    .subject-time-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sub-time-tile {
+      background: rgba(7, 15, 30, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .log-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 230px;
+      max-height: 240px;
       overflow-y: auto;
       padding-left: 4px;
     }
@@ -603,9 +738,16 @@
       gap: 10px;
       padding: 9px 12px;
       border-radius: var(--radius-sm);
-      background: rgba(7, 15, 30, 0.68);
-      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(6, 9, 19, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.1);
       font-size: 0.85rem;
+    }
+
+    .log-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .log-meta {
@@ -619,6 +761,7 @@
       gap: 8px;
       flex-wrap: wrap;
       margin-bottom: 12px;
+      align-items: center;
     }
 
     .form-row .input {
@@ -627,8 +770,8 @@
     }
 
     .subject-card {
-      background: rgba(7, 15, 30, 0.7);
-      border: 1px solid rgba(56, 189, 248, 0.18);
+      background: rgba(6, 9, 19, 0.62);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 12px;
       margin-bottom: 10px;
@@ -647,7 +790,7 @@
       width: 100%;
       height: 7px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.16);
+      background: rgba(148, 163, 184, 0.14);
       overflow: hidden;
       margin-bottom: 8px;
     }
@@ -672,8 +815,8 @@
       gap: 8px;
       padding: 8px 10px;
       border-radius: var(--radius-sm);
-      background: rgba(16, 32, 58, 0.82);
-      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.1);
       font-size: 0.86rem;
       flex-wrap: wrap;
     }
@@ -692,30 +835,32 @@
       height: 17px;
       accent-color: var(--good);
       cursor: pointer;
+      flex-shrink: 0;
     }
 
-    .lec-time-controls {
+    .done-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .lecture-meta-controls {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
 
-    .lec-dur-input {
-      width: 72px;
-      padding: 4px 8px;
-      font-size: 0.78rem;
+    .lec-mins-input {
+      width: 68px;
+      padding: 4px 6px;
+      font-size: 0.76rem;
       text-align: center;
     }
 
-    .lec-clock-input {
+    .time-mini-input {
       padding: 4px 6px;
-      font-size: 0.76rem;
-    }
-
-    .done-text {
-      text-decoration: line-through;
-      color: var(--text-muted);
+      font-size: 0.75rem;
+      direction: ltr;
     }
 
     /* لوحة التنافس والمقارنة الأسبوعية */
@@ -725,8 +870,8 @@
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
-      background: rgba(7, 15, 30, 0.72);
-      border: 1px solid rgba(56, 189, 248, 0.18);
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 10px 12px;
       margin-bottom: 12px;
@@ -746,13 +891,13 @@
       gap: 10px;
       padding: 10px 12px;
       border-radius: var(--radius-md);
-      background: rgba(7, 15, 30, 0.74);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(6, 9, 19, 0.68);
+      border: 1px solid var(--border);
     }
 
     .leader-row.me {
       border-color: var(--border-glow);
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.1);
     }
 
     .rank-badge {
@@ -766,9 +911,9 @@
       background: rgba(148, 163, 184, 0.14);
     }
 
-    .rank-1 { background: rgba(250, 204, 21, 0.22); color: var(--warn); }
-    .rank-2 { background: rgba(203, 213, 225, 0.22); color: #e2e8f0; }
-    .rank-3 { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
+    .rank-1 { background: rgba(251, 191, 36, 0.22); color: var(--warn); }
+    .rank-2 { background: rgba(203, 213, 225, 0.2); color: #e2e8f0; }
+    .rank-3 { background: rgba(251, 146, 60, 0.2); color: #fdba74; }
 
     .leader-name-wrap {
       display: flex;
@@ -802,7 +947,7 @@
     .weekly-cmp-table th,
     .weekly-cmp-table td {
       padding: 8px 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
       text-align: right;
     }
 
@@ -816,7 +961,7 @@
       position: fixed;
       bottom: 18px;
       left: 18px;
-      z-index: 99;
+      z-index: 300;
       background: var(--glass-strong);
       border: 1px solid var(--border-glow);
       color: var(--text-main);
@@ -846,6 +991,9 @@
       .stats-strip {
         grid-template-columns: 1fr;
       }
+      .subject-time-grid {
+        grid-template-columns: 1fr;
+      }
       .flip-card {
         width: 94px;
         height: 102px;
@@ -863,21 +1011,22 @@
       <div class="brand-group">
         <div class="brand-mark">م</div>
         <div>
-          <div class="brand-name">مذاكرة — لوحة التنافس والتركيز</div>
-          <div class="brand-sub">ذاكر بتركيز وتنافس لحظياً مع أصحابك</div>
+          <div class="brand-name">مذاكرة</div>
+          <div class="brand-sub">لوحة التركيز والتنافس اللحظي</div>
         </div>
       </div>
 
       <div class="user-box">
         <div id="userAvatar" class="avatar-dot" style="background:#38bdf8;">ط</div>
-        <input id="userNameInput" class="input" type="text" maxlength="28" placeholder="اكتب اسمك..." style="width:155px;" aria-label="اسم المتنافس" />
-        <div id="colorPicker" style="display:flex;align-items:center;gap:6px;" aria-label="اختيار لونك">
+        <input id="userNameInput" class="input" type="text" maxlength="28" placeholder="اسمك في التنافس" style="width:155px;" aria-label="اسمك في التنافس" />
+        <div id="colorPicker" style="display:flex;align-items:center;gap:5px;" aria-label="اختيار لون البطاقة">
           <button type="button" class="color-swatch active" data-color="#38bdf8" style="background:#38bdf8;" title="أزرق سماوي"></button>
           <button type="button" class="color-swatch" data-color="#34d399" style="background:#34d399;" title="أخضر زمردي"></button>
-          <button type="button" class="color-swatch" data-color="#facc15" style="background:#facc15;" title="ذهبي"></button>
-          <button type="button" class="color-swatch" data-color="#a78bfa" style="background:#a78bfa;" title="بنفسجي"></button>
+          <button type="button" class="color-swatch" data-color="#fbbf24" style="background:#fbbf24;" title="ذهبي"></button>
+          <button type="button" class="color-swatch" data-color="#c084fc" style="background:#c084fc;" title="بنفسجي"></button>
           <button type="button" class="color-swatch" data-color="#fb7185" style="background:#fb7185;" title="وردي"></button>
         </div>
+        <button id="toggleQuickControlBtn" type="button" class="btn btn-sm btn-primary" title="إدارة النقاط والإنجازات وساعات اليوم">⚙️ تحكم سريع</button>
       </div>
 
       <div class="date-weather-group">
@@ -907,38 +1056,109 @@
       </div>
     </header>
 
+    <!-- لوحة التحكم السريعة للنقاط والإنجازات وساعات اليوم والنسخ الاحتياطي -->
+    <section id="quickControlPanel" class="quick-control-panel" aria-label="التحكم السريع في النقاط والإنجازات">
+      <div class="card-title-row" style="margin-bottom:0;">
+        <strong style="font-size:0.95rem;">⚙️ لوحة التحكم السريعة (نقاط • إنجازات • ساعات اليوم • نسخة احتياطية)</strong>
+        <button id="closeQuickControlBtn" type="button" class="btn btn-sm">إغلاق</button>
+      </div>
+
+      <div class="qc-row">
+        <div>
+          <strong style="font-size:0.84rem;">التحكم في النقاط:</strong>
+          <span class="log-meta">إضافة أو خصم أو تصفير نقاطك فوراً</span>
+        </div>
+        <div class="qc-actions">
+          <button type="button" class="btn btn-sm btn-good" data-pts-delta="25">+25 نقطة</button>
+          <button type="button" class="btn btn-sm btn-danger" data-pts-delta="-15">-15 نقطة</button>
+          <button type="button" class="btn btn-sm btn-danger" data-pts-delta="-50">-50 نقطة</button>
+          <input id="customPointsInput" class="input" type="number" placeholder="قيمة مخصصة" style="width:118px;padding:5px 8px;font-size:0.78rem;" />
+          <button id="applyCustomPointsBtn" type="button" class="btn btn-sm">تطبيق</button>
+          <button id="resetPointsBtn" type="button" class="btn btn-sm btn-danger">تصفير النقاط</button>
+        </div>
+      </div>
+
+      <div class="qc-row">
+        <div>
+          <strong style="font-size:0.84rem;">التحكم في الوقت والإنجازات:</strong>
+          <span class="log-meta">تعديل ساعات اليوم أو مسح سجل الإنجازات</span>
+        </div>
+        <div class="qc-actions">
+          <button type="button" class="btn btn-sm btn-danger" data-day-mins-delta="-15">-15 د اليوم</button>
+          <button type="button" class="btn btn-sm btn-danger" data-day-mins-delta="-30">-30 د اليوم</button>
+          <button id="qcResetTodayBtn" type="button" class="btn btn-sm btn-danger">تصفير ساعات اليوم</button>
+          <button id="qcClearAchBtn" type="button" class="btn btn-sm btn-danger">حذف كل الإنجازات</button>
+        </div>
+      </div>
+
+      <div class="qc-row">
+        <div>
+          <strong style="font-size:0.84rem;">نسخة احتياطية (JSON):</strong>
+          <span class="log-meta">تصدير بياناتك أو استعادتها من ملف</span>
+        </div>
+        <div class="qc-actions">
+          <button id="exportBackupBtn" type="button" class="btn btn-sm btn-good">⬇️ تصدير JSON</button>
+          <button id="importBackupBtn" type="button" class="btn btn-sm">⬆️ استيراد JSON</button>
+          <input id="importBackupFileInput" type="file" accept=".json,application/json" style="display:none;" />
+        </div>
+      </div>
+    </section>
+
     <!-- الشبكة الرئيسية -->
     <main class="grid-main">
-      <!-- العمود الأيمن: مؤقت Flip-Clock + الساعات الأسبوعية واليومية والإنجازات -->
+      <!-- العمود الأيمن: مؤقت التركيز + الساعات الأسبوعية وساعات اليوم والإنجازات -->
       <div class="col-stack">
-        <!-- 2. مؤقت التركيز 50 دقيقة + خلفية مطر على البحر + أصوات -->
+        <!-- 2. مؤقت التركيز (50 دقيقة افتراضياً) + مطر متحرك على البحر + أصوات -->
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">⏱️ مؤقت التركيز (Flip-Clock)</h2>
-            <span id="timerStatusPill" class="pill">جلسة تركيز 50 دقيقة</span>
+            <span id="timerStatusPill" class="pill">جاهز • 50 دقيقة</span>
           </div>
 
           <div class="presets-row">
             <button type="button" class="btn btn-sm preset-btn active" data-mins="50">50 د</button>
             <button type="button" class="btn btn-sm preset-btn" data-mins="25">25 د</button>
             <button type="button" class="btn btn-sm preset-btn" data-mins="15">15 د</button>
+            <select id="focusSubjectSelect" class="input" style="max-width:155px;padding:5px 8px;font-size:0.8rem;" aria-label="ربط الجلسة بمادة">
+              <option value="">مادة الجلسة (عام)</option>
+              <option value="sub_history">التاريخ</option>
+              <option value="sub_arabic">العربي</option>
+              <option value="sub_math">الرياضيات</option>
+              <option value="sub_english">الإنجليزي</option>
+            </select>
             <input id="customMinsInput" class="input" type="number" min="1" max="240" placeholder="دقائق مخصصة" style="width:128px;" />
             <button id="applyCustomMinsBtn" type="button" class="btn btn-sm">تطبيق</button>
           </div>
 
-          <div class="flip-stage">
-            <canvas id="rainSeaCanvas" class="rain-sea-canvas" aria-hidden="true"></canvas>
-            <div id="flipMinsCard" class="flip-card">
-              <span id="flipMins" class="flip-num">50</span>
+          <div id="timerVisualStage" class="timer-visual-stage">
+            <canvas id="rainCanvas" class="rain-canvas"></canvas>
+            <div class="sea-horizon"></div>
+
+            <div class="cinema-top-bar">
+              <span class="pill" style="background:rgba(6,9,19,0.65);">🌧️🌊 مطر على البحر</span>
+              <button id="cinemaFullscreenBtn" type="button" class="btn btn-sm" title="عرض المؤقت بملء الشاشة كفيديو">⛶ ملء الشاشة</button>
             </div>
-            <span class="flip-colon">:</span>
-            <div id="flipSecsCard" class="flip-card">
-              <span id="flipSecs" class="flip-num">00</span>
+
+            <div class="flip-stage">
+              <div id="flipMinsCard" class="flip-card">
+                <span id="flipMins" class="flip-num">50</span>
+              </div>
+              <span class="flip-colon">:</span>
+              <div id="flipSecsCard" class="flip-card">
+                <span id="flipSecs" class="flip-num">00</span>
+              </div>
+            </div>
+
+            <div id="cinemaControls" class="cinema-controls" style="display:none;">
+              <button id="cinemaPlayBtn" type="button" class="btn btn-sm btn-primary">تشغيل</button>
+              <button id="cinemaFinishBtn" type="button" class="btn btn-sm btn-good">إنهاء واحتساب ✓</button>
+              <button id="cinemaExitBtn" type="button" class="btn btn-sm btn-danger">✕ خروج من ملء الشاشة</button>
             </div>
           </div>
 
           <div class="timer-actions">
             <button id="startPauseBtn" type="button" class="btn btn-primary">تشغيل</button>
+            <button id="finishNowBtn" type="button" class="btn btn-good">إنهاء واحتساب الآن</button>
             <button id="resetTimerBtn" type="button" class="btn">إعادة ضبط</button>
           </div>
 
@@ -958,10 +1178,10 @@
           </div>
         </section>
 
-        <!-- 3. الساعات الأسبوعية وساعات اليوم وسجل الإنجازات المنجزة -->
+        <!-- 3. الساعات الأسبوعية وساعات اليوم والأهداف والمواظبة والمواد وسجل الإنجازات -->
         <section class="card">
           <div class="card-title-row">
-            <h2 class="card-title">📊 الساعات الأسبوعية والإنجازات</h2>
+            <h2 class="card-title">📊 الساعات الأسبوعية وساعات اليوم</h2>
             <span id="weeklyHoursBadge" class="pill ok">0.0 ساعة هذا الأسبوع</span>
           </div>
 
@@ -971,12 +1191,46 @@
               <div id="statWeeklyHours" class="stat-val">0.0 س</div>
             </div>
             <div class="stat-tile">
-              <div class="stat-label">إنجازات الأسبوع</div>
-              <div id="statWeeklyAch" class="stat-val" style="color:var(--good);">0</div>
+              <div class="stat-label">المواظبة المتتالية</div>
+              <div id="statStreakDays" class="stat-val" style="color:var(--good);">0 يوم 🔥</div>
             </div>
             <div class="stat-tile">
               <div class="stat-label">إجمالي نقاطي</div>
               <div id="statMyPoints" class="stat-val" style="color:var(--warn);">0</div>
+            </div>
+          </div>
+
+          <!-- مؤشر تقدم هدف الساعات اليومي والأسبوعي -->
+          <div class="goal-progress-box" aria-label="هدف الساعات اليومي والأسبوعي">
+            <div class="goal-targets-row">
+              <strong style="font-size:0.86rem;">🎯 تقدم أهداف الساعات</strong>
+              <div class="goal-input-group">
+                <span class="log-meta">هدف اليوم (س):</span>
+                <input id="dailyGoalHoursInput" class="input" type="number" min="0.5" max="24" step="0.5" style="width:74px;padding:4px 8px;font-size:0.78rem;" aria-label="هدف الساعات اليومي" />
+                <span class="log-meta">هدف الأسبوع (س):</span>
+                <input id="weeklyGoalHoursInput" class="input" type="number" min="1" max="120" step="1" style="width:78px;padding:4px 8px;font-size:0.78rem;" aria-label="هدف الساعات الأسبوعي" />
+                <button id="saveGoalsBtn" type="button" class="btn btn-sm btn-primary">حفظ</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;">
+                <span id="dailyGoalText">هدف اليوم: 0.0 / 3.0 ساعة</span>
+                <span id="dailyGoalPct" style="font-weight:800;color:var(--accent);">0%</span>
+              </div>
+              <div class="progress-track" style="margin-bottom:0;">
+                <div id="dailyGoalBar" class="progress-fill" style="width:0%;"></div>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;">
+                <span id="weeklyGoalText">هدف الأسبوع: 0.0 / 20.0 ساعة</span>
+                <span id="weeklyGoalPct" style="font-weight:800;color:var(--good);">0%</span>
+              </div>
+              <div class="progress-track" style="margin-bottom:0;">
+                <div id="weeklyGoalBar" class="progress-fill" style="width:0%;"></div>
+              </div>
             </div>
           </div>
 
@@ -995,19 +1249,27 @@
               <button type="button" class="btn btn-sm" data-quick-day-mins="15">+15 د لليوم</button>
               <button type="button" class="btn btn-sm" data-quick-day-mins="30">+30 د لليوم</button>
               <button type="button" class="btn btn-sm" data-quick-day-mins="60">+60 د لليوم</button>
+              <button type="button" class="btn btn-sm btn-danger" data-day-mins-delta="-15">-15 د</button>
             </div>
           </div>
 
-          <div style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">سجل الإنجازات المنجزة تلقائياً</div>
+          <!-- توزيع وقت المذاكرة حسب المواد الأربع -->
+          <div style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">📚 وقت المذاكرة حسب المادة</div>
+          <div id="subjectMinutesGrid" class="subject-time-grid"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <span style="font-size:0.86rem;font-weight:800;">سجل الإنجازات المنجزة (يمكنك حذف أي إنجاز)</span>
+            <button id="clearAchievementsInlineBtn" type="button" class="btn btn-sm btn-danger">مسح السجل</button>
+          </div>
           <div id="achievementsList" class="log-list">
-            <div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدفاً أو محاضرة لتظهر هنا.</div>
+            <div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو مهمة أو محاضرة لتظهر هنا.</div>
           </div>
         </section>
       </div>
 
-      <!-- العمود الأيسر: لوحة التنافس والمقارنة الأسبوعية + أهداف اليوم + المواد الأربع -->
+      <!-- العمود الأيسر: لوحة التنافس والمقارنة الأسبوعية + المهام + المواد الأربع -->
       <div class="col-stack">
-        <!-- 4. لوحة التنافس والمقارنة الأسبوعية اللحظية -->
+        <!-- 5. لوحة التنافس والمقارنة الأسبوعية اللحظية -->
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">🏆 التنافس والمقارنة الأسبوعية</h2>
@@ -1041,27 +1303,27 @@
           </div>
         </section>
 
-        <!-- 5. أهداف مذاكرة اليوم -->
+        <!-- 4أ. قائمة أهداف اليوم -->
         <section class="card">
           <div class="card-title-row">
-            <h2 class="card-title">🎯 أهداف مذاكرة اليوم</h2>
+            <h2 class="card-title">✅ أهداف اليوم</h2>
             <span class="pill">+15 نقطة لكل هدف</span>
           </div>
 
           <form id="taskForm" class="form-row">
-            <input id="taskTitleInput" class="input" type="text" placeholder="أضف هدفاً (مثلاً: حل 30 سؤال تاريخ)..." required />
-            <input id="taskTimeInput" class="input" type="time" style="max-width:130px;" aria-label="وقت الهدف" />
-            <button type="submit" class="btn btn-primary btn-sm">إضافة +</button>
+            <input id="taskTitleInput" class="input" type="text" placeholder="أضف هدف اليوم (مثال: حل 20 سؤال)..." required />
+            <input id="taskTimeInput" class="input time-mini-input" type="time" style="width:105px;flex:0 0 auto;" aria-label="وقت التذكير بالهدف" title="وقت التذكير (اختياري)" />
+            <button type="submit" class="btn btn-primary btn-sm">إضافة</button>
           </form>
 
           <div id="taskList" class="task-list"></div>
         </section>
 
-        <!-- 6. المواد الأربع ومحاضراتها مع تعديل وقت المحاضرة -->
+        <!-- 4ب. المواد الأربع (التاريخ، العربي، الرياضيات، الإنجليزي) والمحاضرات -->
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">📚 المواد والمحاضرات</h2>
-            <span class="pill">+20 نقطة + وقت المحاضرة</span>
+            <span class="pill">التاريخ • العربي • الرياضيات • الإنجليزي</span>
           </div>
 
           <div id="subjectsContainer"></div>
@@ -1076,7 +1338,9 @@
     (function () {
       "use strict";
 
-      // إعدادات Firebase للمشروع
+      // =========================================================
+      // إعدادات Firebase للمشروع المطلوب
+      // =========================================================
       const FIREBASE_CONFIG = {
         apiKey: "AIzaSyDavGnBlkGheavWFzNNJnIbG3yG7WLplAQ",
         authDomain: "study-8d138.firebaseapp.com",
@@ -1088,15 +1352,9 @@
         measurementId: "G-4Z8GNRSGVP"
       };
 
-      // المواد الأربع المعتمدة فقط
-      const ALLOWED_SUBJECTS = [
-        { id: "sub_history", name: "التاريخ" },
-        { id: "sub_arabic", name: "العربي" },
-        { id: "sub_math", name: "الرياضيات" },
-        { id: "sub_english", name: "الإنجليزي" }
-      ];
-
-      // هوية ثابتة للمستخدم بدون تكرار أو مستخدمين وهميين
+      // =========================================================
+      // هوية المستخدم الثابتة ومفاتيح التخزين المحلي
+      // =========================================================
       const UID_KEY = "mozakra_fixed_uid_v1";
       let myUid = localStorage.getItem(UID_KEY);
       if (!myUid) {
@@ -1107,6 +1365,13 @@
       const STORAGE_KEY = "mozakra_state_" + myUid;
       const ROOM_STORAGE_KEY = "mozakra_room_code_v1";
       const ROOM_FALLBACK_PREFIX = "mozakra_room_cache_";
+
+      const ALLOWED_SUBJECTS = [
+        { id: "sub_history", name: "التاريخ" },
+        { id: "sub_arabic", name: "العربي" },
+        { id: "sub_math", name: "الرياضيات" },
+        { id: "sub_english", name: "الإنجليزي" }
+      ];
 
       function getWeekStartISO(date = new Date()) {
         const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -1119,31 +1384,30 @@
         return new Date().toISOString().slice(0, 10);
       }
 
+      function normalizeLectures(lectures) {
+        if (!Array.isArray(lectures)) return [];
+        return lectures.map((lec, idx) => ({
+          id: typeof lec?.id === "string" && lec.id ? lec.id : "l_" + Date.now() + "_" + idx,
+          title: typeof lec?.title === "string" && lec.title.trim() ? lec.title.trim() : `محاضرة ${idx + 1}`,
+          done: Boolean(lec?.done),
+          durationMinutes: Math.max(5, Math.min(360, Number(lec?.durationMinutes) || 45)),
+          scheduledTime: typeof lec?.scheduledTime === "string" ? lec.scheduledTime : ""
+        }));
+      }
+
       function normalizeSubjects(rawSubjects) {
         const mapById = new Map();
-        const mapByName = new Map();
         if (Array.isArray(rawSubjects)) {
           for (const s of rawSubjects) {
-            if (!s) continue;
-            const cleanLectures = Array.isArray(s.lectures)
-              ? s.lectures
-                  .map((l, i) => ({
-                    id: String(l.id || "lec_" + i + "_" + Math.random().toString(36).slice(2, 6)),
-                    title: String(l.title || "").trim(),
-                    durationMins: Math.max(1, Math.min(600, Number(l.durationMins) || 45)),
-                    scheduledTime: typeof l.scheduledTime === "string" ? l.scheduledTime : "",
-                    done: Boolean(l.done)
-                  }))
-                  .filter((l) => l.title)
-              : [];
-            if (s.id) mapById.set(String(s.id), cleanLectures);
-            if (s.name) mapByName.set(String(s.name).trim(), cleanLectures);
+            if (s && ALLOWED_SUBJECTS.some((a) => a.id === s.id)) {
+              mapById.set(s.id, normalizeLectures(s.lectures));
+            }
           }
         }
-        return ALLOWED_SUBJECTS.map((base) => ({
-          id: base.id,
-          name: base.name,
-          lectures: mapById.get(base.id) || mapByName.get(base.name) || []
+        return ALLOWED_SUBJECTS.map((baseSub) => ({
+          id: baseSub.id,
+          name: baseSub.name,
+          lectures: mapById.get(baseSub.id) || []
         }));
       }
 
@@ -1154,7 +1418,15 @@
             color: "#38bdf8"
           },
           points: 0,
+          dailyGoalHours: 3,
+          weeklyGoalHours: 20,
           studyMinutesByDay: {},
+          minutesBySubject: {
+            sub_history: 0,
+            sub_arabic: 0,
+            sub_math: 0,
+            sub_english: 0
+          },
           achievements: [],
           tasks: [],
           subjects: normalizeSubjects([])
@@ -1167,13 +1439,22 @@
           if (!raw) return defaultState();
           const parsed = JSON.parse(raw);
           const base = defaultState();
+          const cleanSubMins = {
+            sub_history: Math.max(0, Number(parsed.minutesBySubject?.sub_history) || 0),
+            sub_arabic: Math.max(0, Number(parsed.minutesBySubject?.sub_arabic) || 0),
+            sub_math: Math.max(0, Number(parsed.minutesBySubject?.sub_math) || 0),
+            sub_english: Math.max(0, Number(parsed.minutesBySubject?.sub_english) || 0)
+          };
           return {
             profile: {
               name: typeof parsed.profile?.name === "string" && parsed.profile.name.trim() ? parsed.profile.name.trim() : base.profile.name,
               color: typeof parsed.profile?.color === "string" ? parsed.profile.color : base.profile.color
             },
-            points: Number(parsed.points) || 0,
+            points: Math.max(0, Number(parsed.points) || 0),
+            dailyGoalHours: Math.max(0.5, Math.min(24, Number(parsed.dailyGoalHours) || base.dailyGoalHours)),
+            weeklyGoalHours: Math.max(1, Math.min(120, Number(parsed.weeklyGoalHours) || base.weeklyGoalHours)),
             studyMinutesByDay: parsed.studyMinutesByDay && typeof parsed.studyMinutesByDay === "object" ? parsed.studyMinutesByDay : {},
+            minutesBySubject: cleanSubMins,
             achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
             tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
             subjects: normalizeSubjects(parsed.subjects)
@@ -1188,13 +1469,23 @@
       let remoteMembers = {};
       let dbMembersRef = null;
 
+      // =========================================================
+      // إشعار Toast سريع
+      // =========================================================
       let toastTimer = null;
       function showToast(msg) {
         const el = document.getElementById("toast");
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+      }
+
+      // =========================================================
+      // حسابات اليوم والأسبوع والإنجازات والمواظبة
+      // =========================================================
+      function getTodayMinutes(st = state) {
+        return Math.max(0, Number(st.studyMinutesByDay?.[todayISO()]) || 0);
       }
 
       function getWeeklyMinutes(st = state) {
@@ -1202,14 +1493,10 @@
         let total = 0;
         for (const [day, mins] of Object.entries(st.studyMinutesByDay || {})) {
           if (day >= weekStart) {
-            total += Number(mins) || 0;
+            total += Math.max(0, Number(mins) || 0);
           }
         }
         return total;
-      }
-
-      function getTodayMinutes(st = state) {
-        return Number(st.studyMinutesByDay?.[todayISO()]) || 0;
       }
 
       function getWeeklyAchievementsCount(st = state) {
@@ -1222,13 +1509,47 @@
         return (st.achievements || []).filter((a) => (a.dateISO || "") >= weekStart && (a.type === "task" || a.type === "lecture")).length;
       }
 
-      function logAchievement(title, type, ptsEarned, minsEarned) {
+      function getStreakDays(st = state) {
+        const activeDays = new Set();
+        for (const [day, mins] of Object.entries(st.studyMinutesByDay || {})) {
+          if ((Number(mins) || 0) > 0) activeDays.add(day);
+        }
+        for (const ach of st.achievements || []) {
+          if (ach.dateISO) activeDays.add(ach.dateISO);
+        }
+
+        const cursor = new Date();
+        const todayStr = cursor.toISOString().slice(0, 10);
+        if (!activeDays.has(todayStr)) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+
+        let streak = 0;
+        while (true) {
+          const iso = cursor.toISOString().slice(0, 10);
+          if (!activeDays.has(iso)) break;
+          streak += 1;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return streak;
+      }
+
+      function getSubjectNameById(subId) {
+        return ALLOWED_SUBJECTS.find((s) => s.id === subId)?.name || "";
+      }
+
+      function calcSessionPoints(mins) {
+        return Math.max(10, Math.round(mins * 0.6));
+      }
+
+      function logAchievement(title, type, ptsEarned, minsEarned, subjectId = "") {
         const now = new Date();
         const timeStr = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
         state.achievements.unshift({
           id: "ach_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           title,
           type,
+          subjectId: subjectId || "",
           points: Number(ptsEarned) || 0,
           minutes: Number(minsEarned) || 0,
           dateISO: todayISO(),
@@ -1239,24 +1560,216 @@
         }
       }
 
-      function addStudyMinutes(mins, label, ptsBonus = null, recordAch = true) {
+      function addStudyMinutes(mins, label, ptsBonus = null, recordAch = true, subjectId = "") {
         const cleanMins = Math.max(1, Math.round(Number(mins) || 0));
         const dKey = todayISO();
         state.studyMinutesByDay[dKey] = (Number(state.studyMinutesByDay[dKey]) || 0) + cleanMins;
-        const pts = ptsBonus !== null ? Number(ptsBonus) : Math.max(10, Math.round(cleanMins * 0.6));
+        if (subjectId && Object.prototype.hasOwnProperty.call(state.minutesBySubject, subjectId)) {
+          state.minutesBySubject[subjectId] = (Number(state.minutesBySubject[subjectId]) || 0) + cleanMins;
+        }
+        const pts = ptsBonus !== null ? Number(ptsBonus) : calcSessionPoints(cleanMins);
         state.points += pts;
         if (recordAch) {
-          logAchievement(label || `إتمام جلسة مذاكرة (${cleanMins} دقيقة)`, "session", pts, cleanMins);
+          const subName = getSubjectNameById(subjectId);
+          const fullLabel = subName ? `${label} (${subName})` : label;
+          logAchievement(fullLabel || `إتمام جلسة تركيز (${cleanMins} دقيقة)`, "session", pts, cleanMins, subjectId);
         }
+        saveAndSync();
+        return { cleanMins, pts };
+      }
+
+      function adjustTodayMinutes(deltaMins) {
+        const dKey = todayISO();
+        const current = Math.max(0, Number(state.studyMinutesByDay[dKey]) || 0);
+        const next = Math.max(0, current + Math.round(Number(deltaMins) || 0));
+        state.studyMinutesByDay[dKey] = next;
         saveAndSync();
       }
 
+      function deleteAchievementById(achId) {
+        const idx = state.achievements.findIndex((a) => a.id === achId);
+        if (idx === -1) return;
+        const removed = state.achievements[idx];
+        state.achievements.splice(idx, 1);
+
+        const ptsToDeduct = Math.max(0, Number(removed.points) || 0);
+        const minsToDeduct = Math.max(0, Number(removed.minutes) || 0);
+
+        if (ptsToDeduct > 0) {
+          state.points = Math.max(0, state.points - ptsToDeduct);
+        }
+        if (minsToDeduct > 0 && removed.dateISO) {
+          const curDayMins = Number(state.studyMinutesByDay[removed.dateISO]) || 0;
+          state.studyMinutesByDay[removed.dateISO] = Math.max(0, curDayMins - minsToDeduct);
+        }
+        if (minsToDeduct > 0 && removed.subjectId && Object.prototype.hasOwnProperty.call(state.minutesBySubject, removed.subjectId)) {
+          const curSubMins = Number(state.minutesBySubject[removed.subjectId]) || 0;
+          state.minutesBySubject[removed.subjectId] = Math.max(0, curSubMins - minsToDeduct);
+        }
+
+        saveAndSync();
+        showToast(`تم حذف الإنجاز وخصم ${ptsToDeduct} نقطة`);
+      }
+
+      // =========================================================
+      // لوحة التحكم السريعة للنقاط والإنجازات وساعات اليوم والنسخ الاحتياطي
+      // =========================================================
+      const quickControlPanel = document.getElementById("quickControlPanel");
+      document.getElementById("toggleQuickControlBtn").addEventListener("click", () => {
+        quickControlPanel.classList.toggle("open");
+      });
+      document.getElementById("closeQuickControlBtn").addEventListener("click", () => {
+        quickControlPanel.classList.remove("open");
+      });
+
+      document.querySelectorAll("[data-pts-delta]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const delta = Number(btn.dataset.ptsDelta) || 0;
+          state.points = Math.max(0, state.points + delta);
+          saveAndSync();
+          showToast(delta >= 0 ? `تمت إضافة ${delta} نقطة` : `تم خصم ${Math.abs(delta)} نقطة`);
+        });
+      });
+
+      document.getElementById("applyCustomPointsBtn").addEventListener("click", () => {
+        const val = parseInt(document.getElementById("customPointsInput").value, 10);
+        if (isNaN(val)) {
+          showToast("أدخل عدداً صحيحاً للنقاط");
+          return;
+        }
+        state.points = Math.max(0, state.points + val);
+        document.getElementById("customPointsInput").value = "";
+        saveAndSync();
+        showToast(val >= 0 ? `تمت إضافة ${val} نقطة` : `تم خصم ${Math.abs(val)} نقطة`);
+      });
+
+      document.getElementById("resetPointsBtn").addEventListener("click", () => {
+        state.points = 0;
+        saveAndSync();
+        showToast("تم تصفير النقاط");
+      });
+
+      document.querySelectorAll("[data-day-mins-delta]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const delta = Number(btn.dataset.dayMinsDelta) || 0;
+          adjustTodayMinutes(delta);
+          showToast(`تم تعديل ساعات اليوم بمقدار ${delta} دقيقة`);
+        });
+      });
+
+      document.querySelectorAll("[data-quick-day-mins]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mins = Number(btn.dataset.quickDayMins) || 0;
+          addStudyMinutes(mins, `إضافة وقت مذاكرة لليوم (${mins} دقيقة)`, null, true, "");
+          showToast(`تمت إضافة +${mins} دقيقة لليوم والأسبوع`);
+        });
+      });
+
+      document.getElementById("qcResetTodayBtn").addEventListener("click", () => {
+        state.studyMinutesByDay[todayISO()] = 0;
+        saveAndSync();
+        showToast("تم تصفير ساعات اليوم");
+      });
+
+      function clearAllAchievements() {
+        state.achievements = [];
+        saveAndSync();
+        showToast("تم حذف سجل الإنجازات");
+      }
+
+      document.getElementById("qcClearAchBtn").addEventListener("click", clearAllAchievements);
+      document.getElementById("clearAchievementsInlineBtn").addEventListener("click", clearAllAchievements);
+
+      // تصدير واستيراد نسخة احتياطية JSON
+      document.getElementById("exportBackupBtn").addEventListener("click", () => {
+        try {
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            room: currentRoom,
+            state
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `mozakra-backup-${todayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast("تم تصدير النسخة الاحتياطية بنجاح");
+        } catch (_) {
+          showToast("تعذر تصدير النسخة الاحتياطية");
+        }
+      });
+
+      const importBackupFileInput = document.getElementById("importBackupFileInput");
+      document.getElementById("importBackupBtn").addEventListener("click", () => {
+        importBackupFileInput.value = "";
+        importBackupFileInput.click();
+      });
+
+      importBackupFileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            const incoming = parsed.state && typeof parsed.state === "object" ? parsed.state : parsed;
+            if (!incoming || typeof incoming !== "object") {
+              showToast("ملف النسخة الاحتياطية غير صالح");
+              return;
+            }
+            const base = defaultState();
+            state = {
+              profile: {
+                name: typeof incoming.profile?.name === "string" && incoming.profile.name.trim() ? incoming.profile.name.trim() : base.profile.name,
+                color: typeof incoming.profile?.color === "string" ? incoming.profile.color : base.profile.color
+              },
+              points: Math.max(0, Number(incoming.points) || 0),
+              dailyGoalHours: Math.max(0.5, Math.min(24, Number(incoming.dailyGoalHours) || base.dailyGoalHours)),
+              weeklyGoalHours: Math.max(1, Math.min(120, Number(incoming.weeklyGoalHours) || base.weeklyGoalHours)),
+              studyMinutesByDay: incoming.studyMinutesByDay && typeof incoming.studyMinutesByDay === "object" ? incoming.studyMinutesByDay : {},
+              minutesBySubject: {
+                sub_history: Math.max(0, Number(incoming.minutesBySubject?.sub_history) || 0),
+                sub_arabic: Math.max(0, Number(incoming.minutesBySubject?.sub_arabic) || 0),
+                sub_math: Math.max(0, Number(incoming.minutesBySubject?.sub_math) || 0),
+                sub_english: Math.max(0, Number(incoming.minutesBySubject?.sub_english) || 0)
+              },
+              achievements: Array.isArray(incoming.achievements) ? incoming.achievements : [],
+              tasks: Array.isArray(incoming.tasks) ? incoming.tasks : [],
+              subjects: normalizeSubjects(incoming.subjects)
+            };
+            saveAndSync();
+            showToast("تم استيراد النسخة الاحتياطية وتحديث بياناتك");
+          } catch (_) {
+            showToast("تعذر قراءة ملف JSON");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // حفظ أهداف الساعات اليومية والأسبوعية
+      document.getElementById("saveGoalsBtn").addEventListener("click", () => {
+        const dVal = parseFloat(document.getElementById("dailyGoalHoursInput").value);
+        const wVal = parseFloat(document.getElementById("weeklyGoalHoursInput").value);
+        state.dailyGoalHours = isNaN(dVal) ? 3 : Math.max(0.5, Math.min(24, dVal));
+        state.weeklyGoalHours = isNaN(wVal) ? 20 : Math.max(1, Math.min(120, wVal));
+        saveAndSync();
+        showToast("تم حفظ أهداف الساعات اليومية والأسبوعية");
+      });
+
+      // =========================================================
+      // حفظ الحالة محلياً ومزامنتها لحظياً مع Firebase
+      // =========================================================
       function buildMemberRecord() {
         return {
           uid: myUid,
           name: state.profile.name,
           color: state.profile.color,
           points: Number(state.points) || 0,
+          todayMinutes: getTodayMinutes(state),
           weeklyMinutes: getWeeklyMinutes(state),
           weeklyHours: Number((getWeeklyMinutes(state) / 60).toFixed(2)),
           weeklyTasks: getWeeklyTasksCompletedCount(state),
@@ -1315,7 +1828,7 @@
         const pill = document.getElementById("syncStatusPill");
         if (!window.firebase || !FIREBASE_CONFIG.databaseURL) {
           pill.className = "pill warn";
-          pill.textContent = "وضع محلي";
+          pill.textContent = "وضع محلي (بدون اتصال سحابي)";
           return;
         }
 
@@ -1324,71 +1837,54 @@
             firebase.initializeApp(FIREBASE_CONFIG);
           }
           const db = firebase.database();
-          const auth = firebase.auth();
+          dbMembersRef = db.ref(`study_rooms/${currentRoom}/members`);
+          dbMembersRef.child(myUid).set(buildMemberRecord()).catch(() => {});
 
-          auth.signInAnonymously()
-            .then((cred) => {
-              if (cred && cred.user && cred.user.uid) {
-                myUid = cred.user.uid;
-                localStorage.setItem(UID_KEY, myUid);
-              }
-
-              const rec = buildMemberRecord();
-              remoteMembers[myUid] = rec;
-              saveLocalRoomCache(rec);
-              renderLeaderboard();
-
-              dbMembersRef = db.ref(`study_rooms/${currentRoom}/members`);
-              dbMembersRef.child(myUid).set(rec).catch(() => {});
-
-              dbMembersRef.on(
-                "value",
-                (snap) => {
-                  const val = snap.val();
-                  const nextMap = {};
-                  if (val && typeof val === "object") {
-                    for (const [key, item] of Object.entries(val)) {
-                      if (item && typeof item === "object") {
-                        const id = item.uid || key;
-                        nextMap[id] = {
-                          uid: id,
-                          name: item.name || "متنافس",
-                          color: item.color || "#38bdf8",
-                          points: Number(item.points) || 0,
-                          weeklyMinutes: Number(item.weeklyMinutes) || 0,
-                          weeklyHours: Number(item.weeklyHours) || Number(((Number(item.weeklyMinutes) || 0) / 60).toFixed(2)),
-                          weeklyTasks: Number(item.weeklyTasks) || 0,
-                          weeklyAchievements: Number(item.weeklyAchievements) || 0,
-                          updatedAt: Number(item.updatedAt) || 0
-                        };
-                      }
-                    }
+          dbMembersRef.on(
+            "value",
+            (snap) => {
+              const val = snap.val();
+              const nextMap = {};
+              if (val && typeof val === "object") {
+                for (const [key, item] of Object.entries(val)) {
+                  if (item && typeof item === "object") {
+                    const id = item.uid || key;
+                    nextMap[id] = {
+                      uid: id,
+                      name: item.name || "طالب",
+                      color: item.color || "#38bdf8",
+                      points: Number(item.points) || 0,
+                      todayMinutes: Number(item.todayMinutes) || 0,
+                      weeklyMinutes: Number(item.weeklyMinutes) || 0,
+                      weeklyHours: Number(item.weeklyHours) || Number(((Number(item.weeklyMinutes) || 0) / 60).toFixed(2)),
+                      weeklyTasks: Number(item.weeklyTasks) || 0,
+                      weeklyAchievements: Number(item.weeklyAchievements) || 0,
+                      updatedAt: Number(item.updatedAt) || 0
+                    };
                   }
-                  nextMap[myUid] = buildMemberRecord();
-                  remoteMembers = nextMap;
-                  pill.className = "pill ok";
-                  pill.textContent = `متصل لحظياً • ${currentRoom}`;
-                  renderLeaderboard();
-                },
-                () => {
-                  pill.className = "pill warn";
-                  pill.textContent = "مزامنة محلية نشطة";
-                  renderLeaderboard();
                 }
-              );
-            })
-            .catch(() => {
+              }
+              nextMap[myUid] = buildMemberRecord();
+              remoteMembers = nextMap;
+              pill.className = "pill ok";
+              pill.textContent = `متصل لحظياً • ${currentRoom}`;
+              renderLeaderboard();
+            },
+            () => {
               pill.className = "pill warn";
               pill.textContent = "مزامنة محلية نشطة";
               renderLeaderboard();
-            });
+            }
+          );
         } catch (err) {
           pill.className = "pill warn";
           pill.textContent = "مزامنة محلية نشطة";
         }
       }
 
-      // الساعة والتاريخ الحي
+      // =========================================================
+      // الساعة والتاريخ العربي الحي + الطقس بجانب التاريخ
+      // =========================================================
       function updateClock() {
         const now = new Date();
         document.getElementById("liveClock").textContent = now.toLocaleTimeString("ar-EG", {
@@ -1406,7 +1902,6 @@
       updateClock();
       setInterval(updateClock, 1000);
 
-      // حالة الطقس بجانب التاريخ
       function mapWeatherCode(code) {
         const c = Number(code);
         if (c === 0) return { icon: "☀️", desc: "سماء صافية" };
@@ -1445,7 +1940,9 @@
       refreshWeather();
       setInterval(refreshWeather, 15 * 60 * 1000);
 
-      // الاسم واللون
+      // =========================================================
+      // 1. تحديث الاسم واللون في الشريط العلوي
+      // =========================================================
       const userNameInput = document.getElementById("userNameInput");
       const userAvatar = document.getElementById("userAvatar");
       const colorPicker = document.getElementById("colorPicker");
@@ -1473,98 +1970,119 @@
         saveAndSync();
       });
 
-      // مشهد المطر على البحر خلف عداد 50 دقيقة ومؤقت Flip-Clock وأصوات مطر / بحر / مطر + بحر
-      const rainSeaCanvas = document.getElementById("rainSeaCanvas");
-      const rainSeaCtx = rainSeaCanvas.getContext("2d");
-      let drops = [];
-      let wavePhase = 0;
+      // =========================================================
+      // مشهد المطر المتحرك على البحر داخل المؤقت
+      // =========================================================
+      const rainCanvas = document.getElementById("rainCanvas");
+      const rainCtx = rainCanvas ? rainCanvas.getContext("2d") : null;
+      const raindrops = [];
 
-      function resizeRainSeaCanvas() {
-        const stage = rainSeaCanvas.parentElement;
-        if (!stage) return;
-        const rect = stage.getBoundingClientRect();
+      function resizeRainCanvas() {
+        if (!rainCanvas || !rainCtx) return;
+        const stage = rainCanvas.parentElement;
+        const w = stage.clientWidth || 400;
+        const h = stage.clientHeight || 225;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = Math.max(240, Math.round(rect.width));
-        const h = Math.max(150, Math.round(rect.height));
-        rainSeaCanvas.width = w * dpr;
-        rainSeaCanvas.height = h * dpr;
-        rainSeaCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rainCanvas.width = Math.floor(w * dpr);
+        rainCanvas.height = Math.floor(h * dpr);
+        rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const count = Math.min(75, Math.max(26, Math.round(w / 10)));
-        drops = Array.from({ length: count }, () => ({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          len: 9 + Math.random() * 12,
-          speed: 3.4 + Math.random() * 3.8,
-          alpha: 0.16 + Math.random() * 0.28
-        }));
+        const targetCount = Math.min(130, Math.max(45, Math.floor(w / 7)));
+        while (raindrops.length < targetCount) {
+          raindrops.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            len: 9 + Math.random() * 14,
+            speed: 4.5 + Math.random() * 5.5,
+            drift: -0.9 - Math.random() * 0.9,
+            alpha: 0.18 + Math.random() * 0.34
+          });
+        }
+        if (raindrops.length > targetCount) {
+          raindrops.length = targetCount;
+        }
       }
 
-      function renderRainSeaFrame() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const w = rainSeaCanvas.width / dpr;
-        const h = rainSeaCanvas.height / dpr;
-        if (w > 0 && h > 0) {
-          rainSeaCtx.clearRect(0, 0, w, h);
+      function stepRainAnimation() {
+        if (rainCanvas && rainCtx) {
+          const stage = rainCanvas.parentElement;
+          const w = stage.clientWidth || 400;
+          const h = stage.clientHeight || 225;
+          rainCtx.clearRect(0, 0, w, h);
 
-          const seaTop = h * 0.66;
-          const seaGrad = rainSeaCtx.createLinearGradient(0, seaTop, 0, h);
-          seaGrad.addColorStop(0, "rgba(14, 116, 144, 0.24)");
-          seaGrad.addColorStop(1, "rgba(3, 105, 161, 0.42)");
-          rainSeaCtx.fillStyle = seaGrad;
-          rainSeaCtx.fillRect(0, seaTop, w, h - seaTop);
+          rainCtx.lineWidth = 1.25;
+          for (const drop of raindrops) {
+            rainCtx.strokeStyle = `rgba(186, 230, 253, ${drop.alpha})`;
+            rainCtx.beginPath();
+            rainCtx.moveTo(drop.x, drop.y);
+            rainCtx.lineTo(drop.x + drop.drift * 2.2, drop.y + drop.len);
+            rainCtx.stroke();
 
-          wavePhase += 0.032;
-          for (let row = 0; row < 3; row++) {
-            rainSeaCtx.beginPath();
-            const baseY = seaTop + row * 12 + 4;
-            for (let x = 0; x <= w; x += 12) {
-              const y = baseY + Math.sin(x * 0.025 + wavePhase + row * 1.4) * (3.2 - row * 0.6);
-              if (x === 0) rainSeaCtx.moveTo(x, y);
-              else rainSeaCtx.lineTo(x, y);
+            drop.x += drop.drift;
+            drop.y += drop.speed;
+
+            if (drop.y > h) {
+              drop.y = -drop.len;
+              drop.x = Math.random() * (w + 40);
             }
-            rainSeaCtx.strokeStyle = `rgba(125, 211, 252, ${0.22 - row * 0.05})`;
-            rainSeaCtx.lineWidth = 1.6;
-            rainSeaCtx.stroke();
-          }
-
-          rainSeaCtx.lineWidth = 1.3;
-          for (const d of drops) {
-            rainSeaCtx.strokeStyle = `rgba(186, 230, 253, ${d.alpha})`;
-            rainSeaCtx.beginPath();
-            rainSeaCtx.moveTo(d.x, d.y);
-            rainSeaCtx.lineTo(d.x - d.len * 0.24, d.y + d.len);
-            rainSeaCtx.stroke();
-
-            d.x -= d.speed * 0.24;
-            d.y += d.speed;
-            if (d.y > h || d.x < -20) {
-              d.x = Math.random() * (w + 40);
-              d.y = -15;
+            if (drop.x < -20) {
+              drop.x = w + 10;
             }
           }
         }
-        requestAnimationFrame(renderRainSeaFrame);
+        requestAnimationFrame(stepRainAnimation);
       }
 
-      window.addEventListener("resize", resizeRainSeaCanvas);
-      resizeRainSeaCanvas();
-      requestAnimationFrame(renderRainSeaFrame);
+      window.addEventListener("resize", resizeRainCanvas);
+      resizeRainCanvas();
+      requestAnimationFrame(stepRainAnimation);
 
+      // =========================================================
+      // 2. مؤقت التركيز (50 دقيقة افتراضياً) + احتساب تلقائي في اليوم والأسبوع والنقاط
+      // =========================================================
       let timerMinutes = 50;
       let secondsLeft = timerMinutes * 60;
       let timerId = null;
       let isRunning = false;
+      let targetEndMs = 0;
+      let sessionCompletedLock = false;
 
       const flipMinsEl = document.getElementById("flipMins");
       const flipSecsEl = document.getElementById("flipSecs");
       const flipMinsCard = document.getElementById("flipMinsCard");
+      const flipSecsCard = document.getElementById("flipSecsCard");
       const startPauseBtn = document.getElementById("startPauseBtn");
       const timerStatusPill = document.getElementById("timerStatusPill");
+      const timerVisualStage = document.getElementById("timerVisualStage");
+      const cinemaControls = document.getElementById("cinemaControls");
+      const cinemaFullscreenBtn = document.getElementById("cinemaFullscreenBtn");
+
+      function playCompletionChime() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          const ctx = new AudioContextClass();
+          const now = ctx.currentTime;
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.14);
+            gain.gain.setValueAtTime(0.001, now + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.14);
+            osc.stop(now + i * 0.14 + 0.48);
+          });
+        } catch (_) {}
+      }
 
       function renderTimerDisplay(pulseMins = false) {
-        const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-        const s = String(secondsLeft % 60).padStart(2, "0");
+        const safeSecs = Math.max(0, Math.ceil(secondsLeft));
+        const m = String(Math.floor(safeSecs / 60)).padStart(2, "0");
+        const s = String(safeSecs % 60).padStart(2, "0");
         if (flipMinsEl.textContent !== m) {
           flipMinsEl.textContent = m;
           if (pulseMins) {
@@ -1576,19 +2094,88 @@
         flipSecsEl.textContent = s;
       }
 
+      function syncPlayButtonLabels(labelText) {
+        startPauseBtn.textContent = labelText;
+        const cPlay = document.getElementById("cinemaPlayBtn");
+        if (cPlay) cPlay.textContent = labelText;
+      }
+
       function setPresetMinutes(mins) {
         const m = Math.max(1, Math.min(240, Number(mins) || 50));
         clearInterval(timerId);
         isRunning = false;
-        startPauseBtn.textContent = "تشغيل";
+        targetEndMs = 0;
+        sessionCompletedLock = false;
+        syncPlayButtonLabels("تشغيل");
         timerStatusPill.className = "pill";
-        timerStatusPill.textContent = `جلسة تركيز ${m} دقيقة`;
+        timerStatusPill.textContent = `مضبوط على ${m} دقيقة`;
         timerMinutes = m;
         secondsLeft = m * 60;
         document.querySelectorAll(".preset-btn").forEach((b) => {
           b.classList.toggle("active", Number(b.dataset.mins) === m);
         });
         renderTimerDisplay(true);
+      }
+
+      function completeFocusSession(minsToAward) {
+        if (sessionCompletedLock) return;
+        sessionCompletedLock = true;
+        clearInterval(timerId);
+        isRunning = false;
+        targetEndMs = 0;
+
+        const selectedSubId = document.getElementById("focusSubjectSelect")?.value || "";
+        const cleanAward = Math.max(1, Math.round(Number(minsToAward) || timerMinutes));
+        const res = addStudyMinutes(cleanAward, `إتمام جلسة تركيز (${cleanAward} دقيقة)`, null, true, selectedSubId);
+        playCompletionChime();
+
+        syncPlayButtonLabels("تشغيل");
+        timerStatusPill.className = "pill ok";
+        timerStatusPill.textContent = `اكتملت! +${res.cleanMins}د و +${res.pts}ن`;
+
+        secondsLeft = timerMinutes * 60;
+        renderTimerDisplay(true);
+        showToast(`تم احتساب +${res.cleanMins} دقيقة في اليوم والأسبوع و +${res.pts} نقطة تلقائياً!`);
+      }
+
+      function toggleStartPauseTimer() {
+        if (isRunning) {
+          if (targetEndMs > 0) {
+            secondsLeft = Math.max(0, Math.ceil((targetEndMs - Date.now()) / 1000));
+          }
+          clearInterval(timerId);
+          isRunning = false;
+          targetEndMs = 0;
+          syncPlayButtonLabels("استئناف");
+          timerStatusPill.className = "pill warn";
+          timerStatusPill.textContent = "متوقف مؤقتاً";
+          renderTimerDisplay(false);
+          return;
+        }
+
+        if (secondsLeft <= 0) {
+          secondsLeft = timerMinutes * 60;
+        }
+        sessionCompletedLock = false;
+        isRunning = true;
+        targetEndMs = Date.now() + secondsLeft * 1000;
+        syncPlayButtonLabels("إيقاف مؤقت");
+        timerStatusPill.className = "pill ok";
+        timerStatusPill.textContent = "جاري التركيز...";
+
+        clearInterval(timerId);
+        timerId = setInterval(() => {
+          if (!isRunning) return;
+          const remainingMs = targetEndMs - Date.now();
+          const prevM = Math.floor(Math.max(0, secondsLeft) / 60);
+          secondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+          const nextM = Math.floor(secondsLeft / 60);
+          renderTimerDisplay(prevM !== nextM);
+
+          if (remainingMs <= 0) {
+            completeFocusSession(timerMinutes);
+          }
+        }, 250);
       }
 
       document.querySelectorAll(".preset-btn").forEach((btn) => {
@@ -1605,47 +2192,75 @@
         setPresetMinutes(val);
       });
 
-      startPauseBtn.addEventListener("click", () => {
-        if (isRunning) {
-          clearInterval(timerId);
-          isRunning = false;
-          startPauseBtn.textContent = "استئناف";
-          timerStatusPill.className = "pill warn";
-          timerStatusPill.textContent = "متوقف مؤقتاً";
-          return;
-        }
+      startPauseBtn.addEventListener("click", toggleStartPauseTimer);
+      document.getElementById("cinemaPlayBtn").addEventListener("click", toggleStartPauseTimer);
 
-        isRunning = true;
-        startPauseBtn.textContent = "إيقاف مؤقت";
-        timerStatusPill.className = "pill ok";
-        timerStatusPill.textContent = "جاري التركيز...";
+      function finishCurrentSessionNow() {
+        const elapsedSecs = Math.max(60, timerMinutes * 60 - secondsLeft);
+        const minsDone = isRunning || secondsLeft < timerMinutes * 60
+          ? Math.max(1, Math.round(elapsedSecs / 60))
+          : timerMinutes;
+        completeFocusSession(minsDone);
+      }
 
-        timerId = setInterval(() => {
-          if (secondsLeft > 0) {
-            const prevM = Math.floor(secondsLeft / 60);
-            secondsLeft -= 1;
-            const nextM = Math.floor(secondsLeft / 60);
-            renderTimerDisplay(prevM !== nextM);
-          } else {
-            clearInterval(timerId);
-            isRunning = false;
-            startPauseBtn.textContent = "تشغيل";
-            timerStatusPill.className = "pill ok";
-            timerStatusPill.textContent = "اكتملت الجلسة!";
-            const completedMins = timerMinutes;
-            secondsLeft = timerMinutes * 60;
-            renderTimerDisplay(true);
-            addStudyMinutes(completedMins, `إتمام جلسة تركيز (${completedMins} دقيقة)`);
-            showToast(`أحسنت! أتممت ${completedMins} دقيقة وتم تسجيل إنجازك`);
-          }
-        }, 1000);
-      });
+      document.getElementById("finishNowBtn").addEventListener("click", finishCurrentSessionNow);
+      document.getElementById("cinemaFinishBtn").addEventListener("click", finishCurrentSessionNow);
 
       document.getElementById("resetTimerBtn").addEventListener("click", () => {
         setPresetMinutes(timerMinutes);
       });
 
-      // Web Audio API: مطر / بحر / مطر + بحر
+      // زر ملء الشاشة للمؤقت كفيديو
+      function syncFullscreenUI() {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        const isCinema = fsEl === timerVisualStage || timerVisualStage.classList.contains("cinema-active");
+        cinemaControls.style.display = isCinema ? "flex" : "none";
+        cinemaFullscreenBtn.textContent = isCinema ? "✕ تصغير" : "⛶ ملء الشاشة";
+        resizeRainCanvas();
+      }
+
+      async function enterCinemaMode() {
+        timerVisualStage.classList.add("cinema-active");
+        cinemaControls.style.display = "flex";
+        cinemaFullscreenBtn.textContent = "✕ تصغير";
+        resizeRainCanvas();
+        try {
+          if (timerVisualStage.requestFullscreen) {
+            await timerVisualStage.requestFullscreen();
+          } else if (timerVisualStage.webkitRequestFullscreen) {
+            await timerVisualStage.webkitRequestFullscreen();
+          }
+        } catch (_) {}
+      }
+
+      async function exitCinemaMode() {
+        timerVisualStage.classList.remove("cinema-active");
+        cinemaControls.style.display = "none";
+        cinemaFullscreenBtn.textContent = "⛶ ملء الشاشة";
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        } catch (_) {}
+        resizeRainCanvas();
+      }
+
+      cinemaFullscreenBtn.addEventListener("click", () => {
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl === timerVisualStage || timerVisualStage.classList.contains("cinema-active")) {
+          exitCinemaMode();
+        } else {
+          enterCinemaMode();
+        }
+      });
+
+      document.getElementById("cinemaExitBtn").addEventListener("click", exitCinemaMode);
+      document.addEventListener("fullscreenchange", syncFullscreenUI);
+      document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+
+      // Web Audio API: أصوات المطر والبحر ومزيج مطر + بحر
       let audioCtx = null;
       let masterGain = null;
       let activeSoundNodes = [];
@@ -1787,20 +2402,51 @@
         }
       });
 
-      // الساعات الأسبوعية وساعات اليوم وسجل الإنجازات
+      // =========================================================
+      // 3. الساعات الأسبوعية وساعات اليوم والأهداف والمواظبة والمواد وسجل الإنجازات
+      // =========================================================
       function renderWeeklyAndAchievements() {
         const weekMins = getWeeklyMinutes(state);
-        const weekHours = (weekMins / 60).toFixed(1);
-        const weekAchCount = getWeeklyAchievementsCount(state);
+        const weekHoursNum = weekMins / 60;
+        const weekHours = weekHoursNum.toFixed(1);
+        const streakDays = getStreakDays(state);
         const todayMins = getTodayMinutes(state);
-        const todayHours = (todayMins / 60).toFixed(1);
+        const todayHoursNum = todayMins / 60;
+        const todayHours = todayHoursNum.toFixed(1);
 
         document.getElementById("weeklyHoursBadge").textContent = `${weekHours} ساعة هذا الأسبوع`;
         document.getElementById("statWeeklyHours").textContent = `${weekHours} س`;
-        document.getElementById("statWeeklyAch").textContent = String(weekAchCount);
+        document.getElementById("statStreakDays").textContent = `${streakDays} ${streakDays === 1 ? "يوم" : "أيام"} 🔥`;
         document.getElementById("statMyPoints").textContent = String(state.points);
         document.getElementById("dailyHoursBadge").textContent = `${todayHours} س اليوم`;
         document.getElementById("dailyHoursSub").textContent = `اليوم: ${todayHours} ساعة (${todayMins} دقيقة)`;
+
+        const dGoal = Math.max(0.5, Number(state.dailyGoalHours) || 3);
+        const wGoal = Math.max(1, Number(state.weeklyGoalHours) || 20);
+        document.getElementById("dailyGoalHoursInput").value = dGoal;
+        document.getElementById("weeklyGoalHoursInput").value = wGoal;
+
+        const dPct = Math.min(100, Math.round((todayHoursNum / dGoal) * 100));
+        const wPct = Math.min(100, Math.round((weekHoursNum / wGoal) * 100));
+        document.getElementById("dailyGoalText").textContent = `هدف اليوم: ${todayHours} / ${dGoal.toFixed(1)} ساعة`;
+        document.getElementById("dailyGoalPct").textContent = `${dPct}%`;
+        document.getElementById("dailyGoalBar").style.width = `${dPct}%`;
+
+        document.getElementById("weeklyGoalText").textContent = `هدف الأسبوع: ${weekHours} / ${wGoal.toFixed(1)} ساعة`;
+        document.getElementById("weeklyGoalPct").textContent = `${wPct}%`;
+        document.getElementById("weeklyGoalBar").style.width = `${wPct}%`;
+
+        const subGrid = document.getElementById("subjectMinutesGrid");
+        subGrid.innerHTML = ALLOWED_SUBJECTS.map((s) => {
+          const sMins = Number(state.minutesBySubject?.[s.id]) || 0;
+          const sHrs = (sMins / 60).toFixed(1);
+          return `
+            <div class="sub-time-tile">
+              <strong style="font-size:0.84rem;">${escapeHtml(s.name)}</strong>
+              <span class="pill">${sMins} د (${sHrs} س)</span>
+            </div>
+          `;
+        }).join("");
 
         const dayLabels = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
         const start = new Date(getWeekStartISO() + "T00:00:00");
@@ -1834,48 +2480,50 @@
 
         const achListEl = document.getElementById("achievementsList");
         if (!state.achievements.length) {
-          achListEl.innerHTML = `<div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدفاً أو محاضرة لتظهر هنا.</div>`;
+          achListEl.innerHTML = `<div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدف أو محاضرة ليظهر هنا.</div>`;
         } else {
           achListEl.innerHTML = state.achievements
-            .slice(0, 20)
+            .slice(0, 30)
             .map(
               (a) => `
               <div class="log-item">
                 <div>
                   <div style="font-weight:700;">${escapeHtml(a.title)}</div>
-                  <div class="log-meta">${escapeHtml(a.dateISO)} • ${escapeHtml(a.timeStr || "")}</div>
+                  <div class="log-meta">${escapeHtml(a.dateISO)} • ${escapeHtml(a.timeStr || "")}${a.minutes ? ` • ${Number(a.minutes)} د` : ""}</div>
                 </div>
-                <span class="pill ok">+${Number(a.points) || 0} ن</span>
+                <div class="log-right-actions">
+                  <span class="pill ok">+${Number(a.points) || 0} ن</span>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-ach="${escapeHtml(a.id)}" title="حذف هذا الإنجاز">✕</button>
+                </div>
               </div>
             `
             )
             .join("");
+
+          achListEl.querySelectorAll("[data-del-ach]").forEach((btn) => {
+            btn.addEventListener("click", () => deleteAchievementById(btn.dataset.delAch));
+          });
         }
       }
 
-      document.querySelectorAll("[data-quick-day-mins]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const mins = Number(btn.dataset.quickDayMins) || 15;
-          addStudyMinutes(mins, `تسجيل مذاكرة يومية (${mins} دقيقة)`);
-          showToast(`تمت إضافة ${mins} دقيقة لساعات اليوم والأسبوع`);
-        });
-      });
-
-      // أهداف مذاكرة اليوم
+      // =========================================================
+      // 4. أهداف اليوم والمواد الأربع (التاريخ، العربي، الرياضيات، الإنجليزي)
+      // =========================================================
       document.getElementById("taskForm").addEventListener("submit", (e) => {
         e.preventDefault();
         const input = document.getElementById("taskTitleInput");
         const timeInput = document.getElementById("taskTimeInput");
         const title = input.value.trim();
+        const time = timeInput ? timeInput.value : "";
         if (!title) return;
         state.tasks.unshift({
           id: "t_" + Date.now(),
           title,
-          time: timeInput.value || "",
+          time,
           done: false
         });
         input.value = "";
-        timeInput.value = "";
+        if (timeInput) timeInput.value = "";
         saveAndSync();
       });
 
@@ -1892,7 +2540,7 @@
               <label class="item-check">
                 <input type="checkbox" data-task-id="${escapeHtml(t.id)}" ${t.done ? "checked" : ""} />
                 <span class="${t.done ? "done-text" : ""}">${escapeHtml(t.title)}</span>
-                ${t.time ? `<span class="pill" style="margin-right:auto;">${escapeHtml(t.time)}</span>` : ""}
+                ${t.time ? `<span class="pill" style="font-size:0.7rem;padding:2px 7px;">⏰ ${escapeHtml(t.time)}</span>` : ""}
               </label>
               <button type="button" class="btn btn-sm btn-danger" data-del-task="${escapeHtml(t.id)}">حذف</button>
             </div>
@@ -1925,22 +2573,21 @@
         });
       }
 
-      // المواد الأربع ومحاضراتها مع تعديل وقت المحاضرة
       function renderSubjects() {
         const container = document.getElementById("subjectsContainer");
-        state.subjects = normalizeSubjects(state.subjects);
+        const orderedSubjects = normalizeSubjects(state.subjects);
+        state.subjects = orderedSubjects;
 
-        container.innerHTML = state.subjects
+        container.innerHTML = orderedSubjects
           .map((sub) => {
             const total = sub.lectures.length;
             const done = sub.lectures.filter((l) => l.done).length;
-            const totalMins = sub.lectures.reduce((acc, l) => acc + (Number(l.durationMins) || 45), 0);
             const pct = total ? Math.round((done / total) * 100) : 0;
 
             return `
               <div class="subject-card">
                 <div class="subject-head">
-                  <strong>${escapeHtml(sub.name)} (${done}/${total}) • ${totalMins} دقيقة</strong>
+                  <strong>${escapeHtml(sub.name)} (${done}/${total})</strong>
                   <span class="pill">${pct}%</span>
                 </div>
                 <div class="progress-track">
@@ -1948,8 +2595,8 @@
                 </div>
                 <div class="form-row" style="margin-bottom:6px;">
                   <input class="input" type="text" placeholder="عنوان محاضرة في ${escapeHtml(sub.name)}..." data-lec-input="${escapeHtml(sub.id)}" />
-                  <input class="input" type="number" min="1" max="600" value="45" title="مدة المحاضرة بالدقائق" data-lec-dur-new="${escapeHtml(sub.id)}" style="max-width:95px;" />
-                  <input class="input" type="time" title="موعد المحاضرة" data-lec-time-new="${escapeHtml(sub.id)}" style="max-width:118px;" />
+                  <input class="input lec-mins-input" type="number" min="5" max="360" value="45" title="مدة المحاضرة بالدقائق" aria-label="مدة المحاضرة بالدقائق" data-lec-mins-input="${escapeHtml(sub.id)}" />
+                  <input class="input time-mini-input" type="time" style="width:102px;flex:0 0 auto;" title="موعد المحاضرة (اختياري)" aria-label="موعد المحاضرة" data-lec-time-input="${escapeHtml(sub.id)}" />
                   <button type="button" class="btn btn-sm btn-good" data-add-lec="${escapeHtml(sub.id)}">+ محاضرة</button>
                 </div>
                 <div class="lecture-list">
@@ -1961,11 +2608,11 @@
                           <input type="checkbox" data-lec-chk="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" ${lec.done ? "checked" : ""} />
                           <span class="${lec.done ? "done-text" : ""}">${escapeHtml(lec.title)}</span>
                         </label>
-                        <div class="lec-time-controls">
-                          <input class="input lec-dur-input" type="number" min="1" max="600" value="${Number(lec.durationMins) || 45}" title="تعديل مدة المحاضرة بالدقائق" data-lec-dur-edit="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" />
+                        <div class="lecture-meta-controls">
+                          <input class="input lec-mins-input" type="number" min="5" max="360" value="${Number(lec.durationMinutes) || 45}" title="تعديل وقت المحاضرة بالدقائق" aria-label="تعديل وقت المحاضرة بالدقائق" data-edit-lec-mins="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" />
                           <span class="log-meta">د</span>
-                          <input class="input lec-clock-input" type="time" value="${escapeHtml(lec.scheduledTime || "")}" title="تعديل موعد المحاضرة" data-lec-time-edit="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" />
-                          <button type="button" class="btn btn-sm" title="تحميل المدة على المؤقت" data-load-timer="${Number(lec.durationMins) || 45}">⏱️</button>
+                          <input class="input time-mini-input" type="time" value="${escapeHtml(lec.scheduledTime || "")}" title="تعديل موعد المحاضرة" aria-label="تعديل موعد المحاضرة" data-edit-lec-time="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" />
+                          <button type="button" class="btn btn-sm" data-load-lec-timer="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}" title="تحميل مدة المحاضرة على المؤقت">⏱️</button>
                           <button type="button" class="btn btn-sm btn-danger" data-del-lec="${escapeHtml(sub.id)}::${escapeHtml(lec.id)}">✕</button>
                         </div>
                       </div>
@@ -1982,56 +2629,61 @@
           btn.addEventListener("click", () => {
             const subId = btn.dataset.addLec;
             const input = container.querySelector(`[data-lec-input="${CSS.escape(subId)}"]`);
-            const durInput = container.querySelector(`[data-lec-dur-new="${CSS.escape(subId)}"]`);
-            const timeInput = container.querySelector(`[data-lec-time-new="${CSS.escape(subId)}"]`);
+            const minsInput = container.querySelector(`[data-lec-mins-input="${CSS.escape(subId)}"]`);
+            const timeInput = container.querySelector(`[data-lec-time-input="${CSS.escape(subId)}"]`);
             const title = input ? input.value.trim() : "";
+            const durationMinutes = Math.max(5, Math.min(360, parseInt(minsInput?.value, 10) || 45));
+            const scheduledTime = timeInput ? timeInput.value : "";
             if (!title) return;
-            const dur = Math.max(1, Math.min(600, parseInt(durInput?.value, 10) || 45));
-            const sched = timeInput ? timeInput.value : "";
             const sub = state.subjects.find((s) => s.id === subId);
             if (!sub) return;
             sub.lectures.push({
               id: "l_" + Date.now(),
               title,
-              durationMins: dur,
-              scheduledTime: sched,
-              done: false
+              done: false,
+              durationMinutes,
+              scheduledTime
             });
             saveAndSync();
           });
         });
 
-        container.querySelectorAll("[data-lec-dur-edit]").forEach((inp) => {
+        container.querySelectorAll("[data-edit-lec-mins]").forEach((inp) => {
           inp.addEventListener("change", () => {
-            const [subId, lecId] = inp.dataset.lecDurEdit.split("::");
+            const [subId, lecId] = inp.dataset.editLecMins.split("::");
             const sub = state.subjects.find((s) => s.id === subId);
             const lec = sub?.lectures.find((l) => l.id === lecId);
             if (!lec) return;
-            const newDur = Math.max(1, Math.min(600, parseInt(inp.value, 10) || 45));
-            lec.durationMins = newDur;
+            const newMins = Math.max(5, Math.min(360, parseInt(inp.value, 10) || 45));
+            lec.durationMinutes = newMins;
             saveAndSync();
-            showToast(`تم تعديل وقت المحاضرة إلى ${newDur} دقيقة`);
+            showToast(`تم تعديل وقت المحاضرة إلى ${newMins} دقيقة`);
           });
         });
 
-        container.querySelectorAll("[data-lec-time-edit]").forEach((inp) => {
+        container.querySelectorAll("[data-edit-lec-time]").forEach((inp) => {
           inp.addEventListener("change", () => {
-            const [subId, lecId] = inp.dataset.lecTimeEdit.split("::");
+            const [subId, lecId] = inp.dataset.editLecTime.split("::");
             const sub = state.subjects.find((s) => s.id === subId);
             const lec = sub?.lectures.find((l) => l.id === lecId);
             if (!lec) return;
             lec.scheduledTime = inp.value || "";
             saveAndSync();
-            showToast("تم تحديث موعد المحاضرة");
           });
         });
 
-        container.querySelectorAll("[data-load-timer]").forEach((btn) => {
+        container.querySelectorAll("[data-load-lec-timer]").forEach((btn) => {
           btn.addEventListener("click", () => {
-            const mins = Number(btn.dataset.loadTimer) || 50;
+            const [subId, lecId] = btn.dataset.loadLecTimer.split("::");
+            const sub = state.subjects.find((s) => s.id === subId);
+            const lec = sub?.lectures.find((l) => l.id === lecId);
+            if (!lec) return;
+            const mins = Math.max(1, Math.min(240, Number(lec.durationMinutes) || 45));
+            const focusSel = document.getElementById("focusSubjectSelect");
+            if (focusSel) focusSel.value = subId;
             document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
             setPresetMinutes(mins);
-            showToast(`تم ضبط مؤقت التركيز على ${mins} دقيقة`);
+            showToast(`تم تحميل ${mins} دقيقة لمحاضرة ${sub.name} على المؤقت`);
           });
         });
 
@@ -2043,18 +2695,25 @@
             if (!lec) return;
             const prevDone = lec.done;
             lec.done = chk.checked;
-            const mins = Math.max(1, Number(lec.durationMins) || 45);
+            const mins = Math.max(5, Math.min(360, Number(lec.durationMinutes) || 45));
+
             if (!prevDone && lec.done) {
               const dKey = todayISO();
               state.studyMinutesByDay[dKey] = (Number(state.studyMinutesByDay[dKey]) || 0) + mins;
+              if (Object.prototype.hasOwnProperty.call(state.minutesBySubject, sub.id)) {
+                state.minutesBySubject[sub.id] = (Number(state.minutesBySubject[sub.id]) || 0) + mins;
+              }
               state.points += 20;
-              logAchievement(`إتمام محاضرة (${sub.name} • ${mins}د): ${lec.title}`, "lecture", 20, mins);
+              logAchievement(`إتمام محاضرة (${sub.name} • ${mins}د): ${lec.title}`, "lecture", 20, mins, sub.id);
               saveAndSync();
               showToast(`تم إتمام المحاضرة (+20 نقطة و +${mins} دقيقة)`);
             } else if (prevDone && !lec.done) {
               state.points = Math.max(0, state.points - 20);
               const dKey = todayISO();
               state.studyMinutesByDay[dKey] = Math.max(0, (Number(state.studyMinutesByDay[dKey]) || 0) - mins);
+              if (Object.prototype.hasOwnProperty.call(state.minutesBySubject, sub.id)) {
+                state.minutesBySubject[sub.id] = Math.max(0, (Number(state.minutesBySubject[sub.id]) || 0) - mins);
+              }
               saveAndSync();
             }
           });
@@ -2071,7 +2730,9 @@
         });
       }
 
-      // لوحة التنافس والمقارنة الأسبوعية
+      // =========================================================
+      // 5. لوحة التنافس والمقارنة الأسبوعية
+      // =========================================================
       function renderLeaderboard() {
         const listEl = document.getElementById("leaderboardList");
         const cmpBody = document.getElementById("weeklyCmpBody");
@@ -2101,14 +2762,14 @@
                 <div class="rank-badge ${rankClass}">${rank}</div>
                 <div>
                   <div class="leader-name-wrap">
-                    <span class="avatar-dot" style="width:24px;height:24px;font-size:0.75rem;background:${escapeHtml(m.color || "#38bdf8")};">${escapeHtml((m.name || "م")[0])}</span>
-                    <strong>${escapeHtml(m.name || "متنافس")}</strong>
+                    <span class="avatar-dot" style="width:24px;height:24px;font-size:0.75rem;background:${escapeHtml(m.color || "#38bdf8")};">${escapeHtml((m.name || "ط")[0])}</span>
+                    <strong>${escapeHtml(m.name || "طالب")}</strong>
                     ${isMe ? `<span class="pill">أنت</span>` : ""}
                   </div>
                   <div class="leader-metrics">
                     <span>⏱️ ${wHrs} ساعة هذا الأسبوع</span>
                     <span>•</span>
-                    <span>✅ ${wTasks} مهام/محاضرات الأسبوع</span>
+                    <span>✅ ${wTasks} أهداف/محاضرات الأسبوع</span>
                   </div>
                 </div>
                 <div class="leader-pts">${Number(m.points) || 0} ن</div>
@@ -2124,7 +2785,7 @@
             const wTasks = Number(m.weeklyTasks || 0);
             return `
               <tr>
-                <td><strong>${escapeHtml(m.name || "متنافس")}</strong> ${isMe ? "(أنت)" : ""}</td>
+                <td><strong>${escapeHtml(m.name || "طالب")}</strong> ${isMe ? "(أنت)" : ""}</td>
                 <td>${wHrs} س</td>
                 <td>${wTasks}</td>
                 <td style="font-weight:800;color:var(--accent);">${Number(m.points) || 0}</td>
@@ -2153,6 +2814,41 @@
           .replace(/'/g, "&#39;");
       }
 
+      // تذكيرات صوتية داخلية للمحاضرات والأهداف المجدولة
+      const notifiedScheduleKeys = new Set();
+      function checkScheduledReminders() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        const curTime = `${hh}:${mm}`;
+        const dKey = todayISO();
+
+        for (const t of state.tasks || []) {
+          if (!t.done && t.time && t.time === curTime) {
+            const key = `task_${dKey}_${t.id}_${curTime}`;
+            if (!notifiedScheduleKeys.has(key)) {
+              notifiedScheduleKeys.add(key);
+              playCompletionChime();
+              showToast(`⏰ حان موعد هدفك: ${t.title}`);
+            }
+          }
+        }
+
+        for (const sub of state.subjects || []) {
+          for (const lec of sub.lectures || []) {
+            if (!lec.done && lec.scheduledTime && lec.scheduledTime === curTime) {
+              const key = `lec_${dKey}_${lec.id}_${curTime}`;
+              if (!notifiedScheduleKeys.has(key)) {
+                notifiedScheduleKeys.add(key);
+                playCompletionChime();
+                showToast(`⏰ حان موعد محاضرة (${sub.name}): ${lec.title}`);
+              }
+            }
+          }
+        }
+      }
+      setInterval(checkScheduledReminders, 20000);
+
       function renderAll() {
         syncHeaderUserUI();
         renderWeeklyAndAchievements();
@@ -2161,6 +2857,7 @@
         renderLeaderboard();
       }
 
+      // بدء التشغيل
       renderTimerDisplay(false);
       renderAll();
       initFirebaseRoom(currentRoom);
