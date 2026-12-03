@@ -7,6 +7,7 @@
 
   <!-- Firebase Compat SDK للربط اللحظي بقاعدة البيانات -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <style>
@@ -1806,12 +1807,38 @@
         renderAll();
 
         if (dbMembersRef) {
-          dbMembersRef.child(myUid).set(rec).catch(() => {});
+          dbMembersRef.child(myUid).set(rec).catch((err) => {
+            const pill = document.getElementById("syncStatusPill");
+            if (pill) {
+              pill.className = "pill warn";
+              pill.textContent = err?.code === "PERMISSION_DENIED"
+                ? "مرفوض من قواعد Firebase"
+                : "تعذر إرسال التحديث";
+            }
+          });
         }
       }
 
+      function isActiveRoomMember(item) {
+        if (!item || typeof item !== "object") return false;
+        const ts = Number(item.updatedAt) || 0;
+        if (!ts) return true;
+        const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+        return Date.now() - ts <= fourteenDaysMs;
+      }
+
+      let roomInitToken = 0;
+
       function initFirebaseRoom(roomCode) {
-        currentRoom = roomCode;
+        const cleanRoom = String(roomCode || "STUDY_ROOM_1")
+          .trim()
+          .replace(/[.#$/\[\]\s]+/g, "_")
+          .replace(/[^a-zA-Z0-9_-]/g, "_") || "STUDY_ROOM_1";
+
+        currentRoom = cleanRoom;
+        roomInitToken += 1;
+        const myToken = roomInitToken;
+
         localStorage.setItem(ROOM_STORAGE_KEY, currentRoom);
         document.getElementById("roomCodeInput").value = currentRoom;
         document.getElementById("roomPathNote").textContent = `study_rooms/${currentRoom}/members`;
@@ -1832,58 +1859,108 @@
           return;
         }
 
+        pill.className = "pill warn";
+        pill.textContent = `جاري الاتصال بـ ${currentRoom}...`;
+
         try {
           if (!firebase.apps.length) {
             firebase.initializeApp(FIREBASE_CONFIG);
           }
-          const db = firebase.database();
-          dbMembersRef = db.ref(`study_rooms/${currentRoom}/members`);
-          dbMembersRef.child(myUid).set(buildMemberRecord()).catch(() => {});
 
-          dbMembersRef.on(
-            "value",
-            (snap) => {
-              const val = snap.val();
-              const nextMap = {};
-              if (val && typeof val === "object") {
-                for (const [key, item] of Object.entries(val)) {
-                  if (item && typeof item === "object") {
-                    const id = item.uid || key;
-                    nextMap[id] = {
-                      uid: id,
-                      name: item.name || "طالب",
-                      color: item.color || "#38bdf8",
-                      points: Number(item.points) || 0,
-                      todayMinutes: Number(item.todayMinutes) || 0,
-                      weeklyMinutes: Number(item.weeklyMinutes) || 0,
-                      weeklyHours: Number(item.weeklyHours) || Number(((Number(item.weeklyMinutes) || 0) / 60).toFixed(2)),
-                      weeklyTasks: Number(item.weeklyTasks) || 0,
-                      weeklyAchievements: Number(item.weeklyAchievements) || 0,
-                      updatedAt: Number(item.updatedAt) || 0
-                    };
+          const attachRoomListeners = () => {
+            if (myToken !== roomInitToken) return;
+
+            const db = firebase.database();
+            const ref = db.ref(`study_rooms/${currentRoom}/members`);
+            dbMembersRef = ref;
+
+            const syncOwnMember = () => {
+              if (myToken !== roomInitToken || !dbMembersRef) return;
+              dbMembersRef.child(myUid).set(buildMemberRecord()).catch((err) => {
+                if (myToken !== roomInitToken) return;
+                pill.className = "pill warn";
+                pill.textContent = err?.code === "PERMISSION_DENIED"
+                  ? "مرفوض من قواعد Firebase (الكتابة)"
+                  : `خطأ كتابة: ${err?.code || "اتصال"}`;
+              });
+            };
+
+            syncOwnMember();
+
+            ref.on(
+              "value",
+              (snap) => {
+                if (myToken !== roomInitToken) return;
+                const val = snap.val();
+                const nextMap = {};
+
+                if (val && typeof val === "object") {
+                  for (const [key, item] of Object.entries(val)) {
+                    if (item && typeof item === "object" && isActiveRoomMember(item)) {
+                      const rawId = String(item.uid || key).trim().replace(/[.#$/\[\]]/g, "_");
+                      if (!rawId) continue;
+                      nextMap[rawId] = {
+                        uid: rawId,
+                        name: String(item.name || "طالب").trim() || "طالب",
+                        color: String(item.color || "#38bdf8"),
+                        points: Math.max(0, Number(item.points) || 0),
+                        todayMinutes: Math.max(0, Number(item.todayMinutes) || 0),
+                        weeklyMinutes: Math.max(0, Number(item.weeklyMinutes) || 0),
+                        weeklyHours: Number(item.weeklyHours) || Number(((Math.max(0, Number(item.weeklyMinutes) || 0)) / 60).toFixed(2)),
+                        weeklyTasks: Math.max(0, Number(item.weeklyTasks) || 0),
+                        weeklyAchievements: Math.max(0, Number(item.weeklyAchievements) || 0),
+                        updatedAt: Number(item.updatedAt) || 0
+                      };
+                    }
                   }
                 }
+
+                if (!nextMap[myUid]) {
+                  syncOwnMember();
+                }
+                nextMap[myUid] = buildMemberRecord();
+                remoteMembers = nextMap;
+                pill.className = "pill ok";
+                pill.textContent = `متصل لحظياً • ${currentRoom} (${Object.keys(nextMap).length})`;
+                renderLeaderboard();
+              },
+              (err) => {
+                if (myToken !== roomInitToken) return;
+                pill.className = "pill warn";
+                pill.textContent = err?.code === "PERMISSION_DENIED"
+                  ? "مرفوض من قواعد Firebase (القراءة)"
+                  : `خطأ قراءة: ${err?.code || "اتصال"}`;
+                renderLeaderboard();
               }
-              nextMap[myUid] = buildMemberRecord();
-              remoteMembers = nextMap;
-              pill.className = "pill ok";
-              pill.textContent = `متصل لحظياً • ${currentRoom}`;
-              renderLeaderboard();
-            },
-            () => {
-              pill.className = "pill warn";
-              pill.textContent = "مزامنة محلية نشطة";
-              renderLeaderboard();
+            );
+          };
+
+          if (typeof firebase.auth === "function") {
+            const auth = firebase.auth();
+            if (auth.currentUser) {
+              attachRoomListeners();
+            } else {
+              auth.signInAnonymously()
+                .then(() => attachRoomListeners())
+                .catch(() => attachRoomListeners());
             }
-          );
+          } else {
+            attachRoomListeners();
+          }
         } catch (err) {
           pill.className = "pill warn";
-          pill.textContent = "مزامنة محلية نشطة";
+          pill.textContent = `خطأ تهيئة Firebase: ${err?.message || "تحقق من الإعدادات"}`;
         }
       }
 
+      setInterval(() => {
+        if (dbMembersRef) {
+          dbMembersRef.child(myUid).update({ updatedAt: Date.now() }).catch(() => {});
+        }
+      }, 60000);
+
       // =========================================================
-      // الساعة والتاريخ العربي الحي + الطقس بجانب التاريخ
+      // الساعة والتاريخ العربي الحي وحالة الطقس
       // =========================================================
       function updateClock() {
         const now = new Date();
@@ -2480,7 +2557,7 @@
 
         const achListEl = document.getElementById("achievementsList");
         if (!state.achievements.length) {
-          achListEl.innerHTML = `<div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدف أو محاضرة ليظهر هنا.</div>`;
+          achListEl.innerHTML = `<div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو هدف أو محاضرة لتظهر هنا.</div>`;
         } else {
           achListEl.innerHTML = state.achievements
             .slice(0, 30)
