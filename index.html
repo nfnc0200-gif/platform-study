@@ -7,7 +7,6 @@
 
   <!-- Firebase Compat SDK للربط اللحظي بقاعدة البيانات -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <style>
@@ -109,6 +108,12 @@
       background: rgba(251, 191, 36, 0.12);
       color: var(--warn);
       border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .pill.danger {
+      background: rgba(251, 113, 133, 0.14);
+      color: var(--danger);
+      border-color: rgba(251, 113, 133, 0.32);
     }
 
     /* الشريط العلوي */
@@ -723,6 +728,23 @@
       gap: 8px;
     }
 
+    /* شبكة السجلين جنباً إلى جنب: سجل الإنجازات + سجل النقاط */
+    .logs-dual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .log-panel-box {
+      background: rgba(7, 15, 30, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .log-list {
       display: flex;
       flex-direction: column;
@@ -736,23 +758,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 9px 12px;
+      gap: 8px;
+      padding: 8px 10px;
       border-radius: var(--radius-sm);
-      background: rgba(6, 9, 19, 0.6);
+      background: rgba(6, 9, 19, 0.68);
       border: 1px solid rgba(148, 163, 184, 0.1);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
 
     .log-right-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
     .log-meta {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--text-muted);
     }
 
@@ -988,6 +1010,12 @@
       }
     }
 
+    @media (max-width: 640px) {
+      .logs-dual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 560px) {
       .stats-strip {
         grid-template-columns: 1fr;
@@ -1107,7 +1135,7 @@
 
     <!-- الشبكة الرئيسية -->
     <main class="grid-main">
-      <!-- العمود الأيمن: مؤقت التركيز + الساعات الأسبوعية وساعات اليوم والإنجازات -->
+      <!-- العمود الأيمن: مؤقت التركيز + الساعات الأسبوعية وساعات اليوم والإنجازات وسجل النقاط -->
       <div class="col-stack">
         <!-- 2. مؤقت التركيز (50 دقيقة افتراضياً) + مطر متحرك على البحر + أصوات -->
         <section class="card">
@@ -1120,12 +1148,14 @@
             <button type="button" class="btn btn-sm preset-btn active" data-mins="50">50 د</button>
             <button type="button" class="btn btn-sm preset-btn" data-mins="25">25 د</button>
             <button type="button" class="btn btn-sm preset-btn" data-mins="15">15 د</button>
-            <select id="focusSubjectSelect" class="input" style="max-width:155px;padding:5px 8px;font-size:0.8rem;" aria-label="ربط الجلسة بمادة">
+            <select id="focusSubjectSelect" class="input" style="max-width:165px;padding:5px 8px;font-size:0.8rem;" aria-label="ربط الجلسة بمادة">
               <option value="">مادة الجلسة (عام)</option>
               <option value="sub_history">التاريخ</option>
               <option value="sub_arabic">العربي</option>
               <option value="sub_math">الرياضيات</option>
               <option value="sub_english">الإنجليزي</option>
+              <option value="sub_social">الدراسات</option>
+              <option value="sub_science">العلوم</option>
             </select>
             <input id="customMinsInput" class="input" type="number" min="1" max="240" placeholder="دقائق مخصصة" style="width:128px;" />
             <button id="applyCustomMinsBtn" type="button" class="btn btn-sm">تطبيق</button>
@@ -1179,7 +1209,7 @@
           </div>
         </section>
 
-        <!-- 3. الساعات الأسبوعية وساعات اليوم والأهداف والمواظبة والمواد وسجل الإنجازات -->
+        <!-- 3. الساعات الأسبوعية وساعات اليوم والأهداف والمواظبة والمواد وسجل الإنجازات وسجل النقاط -->
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">📊 الساعات الأسبوعية وساعات اليوم</h2>
@@ -1254,21 +1284,36 @@
             </div>
           </div>
 
-          <!-- توزيع وقت المذاكرة حسب المواد الأربع -->
+          <!-- توزيع وقت المذاكرة حسب المواد -->
           <div style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">📚 وقت المذاكرة حسب المادة</div>
           <div id="subjectMinutesGrid" class="subject-time-grid"></div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-            <span style="font-size:0.86rem;font-weight:800;">سجل الإنجازات المنجزة (يمكنك حذف أي إنجاز)</span>
-            <button id="clearAchievementsInlineBtn" type="button" class="btn btn-sm btn-danger">مسح السجل</button>
-          </div>
-          <div id="achievementsList" class="log-list">
-            <div class="log-meta">لا توجد إنجازات مسجلة بعد. أكمل جلسة أو مهمة أو محاضرة لتظهر هنا.</div>
+          <!-- سجل الإنجازات المنجزة + سجل النقاط جنباً إلى جنب -->
+          <div class="logs-dual-grid">
+            <div class="log-panel-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:0.84rem;font-weight:800;">🏅 سجل الإنجازات</span>
+                <button id="clearAchievementsInlineBtn" type="button" class="btn btn-sm btn-danger">مسح</button>
+              </div>
+              <div id="achievementsList" class="log-list">
+                <div class="log-meta">لا توجد إنجازات مسجلة بعد.</div>
+              </div>
+            </div>
+
+            <div class="log-panel-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:0.84rem;font-weight:800;">⭐ سجل النقاط</span>
+                <button id="clearPointsLogBtn" type="button" class="btn btn-sm btn-danger">مسح</button>
+              </div>
+              <div id="pointsLogList" class="log-list">
+                <div class="log-meta">لا توجد حركات نقاط مسجلة بعد.</div>
+              </div>
+            </div>
           </div>
         </section>
       </div>
 
-      <!-- العمود الأيسر: لوحة التنافس والمقارنة الأسبوعية + المهام + المواد الأربع -->
+      <!-- العمود الأيسر: لوحة التنافس والمقارنة الأسبوعية + المهام + المواد -->
       <div class="col-stack">
         <!-- 5. لوحة التنافس والمقارنة الأسبوعية اللحظية -->
         <section class="card">
@@ -1320,11 +1365,11 @@
           <div id="taskList" class="task-list"></div>
         </section>
 
-        <!-- 4ب. المواد الأربع (التاريخ، العربي، الرياضيات، الإنجليزي) والمحاضرات -->
+        <!-- 4ب. المواد والمحاضرات -->
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">📚 المواد والمحاضرات</h2>
-            <span class="pill">التاريخ • العربي • الرياضيات • الإنجليزي</span>
+            <span class="pill">التاريخ • العربي • الرياضيات • الإنجليزي • الدراسات • العلوم</span>
           </div>
 
           <div id="subjectsContainer"></div>
@@ -1371,7 +1416,9 @@
         { id: "sub_history", name: "التاريخ" },
         { id: "sub_arabic", name: "العربي" },
         { id: "sub_math", name: "الرياضيات" },
-        { id: "sub_english", name: "الإنجليزي" }
+        { id: "sub_english", name: "الإنجليزي" },
+        { id: "sub_social", name: "الدراسات" },
+        { id: "sub_science", name: "العلوم" }
       ];
 
       function getWeekStartISO(date = new Date()) {
@@ -1426,9 +1473,12 @@
             sub_history: 0,
             sub_arabic: 0,
             sub_math: 0,
-            sub_english: 0
+            sub_english: 0,
+            sub_social: 0,
+            sub_science: 0
           },
           achievements: [],
+          pointsHistory: [],
           tasks: [],
           subjects: normalizeSubjects([])
         };
@@ -1444,7 +1494,9 @@
             sub_history: Math.max(0, Number(parsed.minutesBySubject?.sub_history) || 0),
             sub_arabic: Math.max(0, Number(parsed.minutesBySubject?.sub_arabic) || 0),
             sub_math: Math.max(0, Number(parsed.minutesBySubject?.sub_math) || 0),
-            sub_english: Math.max(0, Number(parsed.minutesBySubject?.sub_english) || 0)
+            sub_english: Math.max(0, Number(parsed.minutesBySubject?.sub_english) || 0),
+            sub_social: Math.max(0, Number(parsed.minutesBySubject?.sub_social) || 0),
+            sub_science: Math.max(0, Number(parsed.minutesBySubject?.sub_science) || 0)
           };
           return {
             profile: {
@@ -1457,6 +1509,7 @@
             studyMinutesByDay: parsed.studyMinutesByDay && typeof parsed.studyMinutesByDay === "object" ? parsed.studyMinutesByDay : {},
             minutesBySubject: cleanSubMins,
             achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+            pointsHistory: Array.isArray(parsed.pointsHistory) ? parsed.pointsHistory : [],
             tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
             subjects: normalizeSubjects(parsed.subjects)
           };
@@ -1483,7 +1536,7 @@
       }
 
       // =========================================================
-      // حسابات اليوم والأسبوع والإنجازات والمواظبة
+      // حسابات اليوم والأسبوع والإنجازات والنقاط والمواظبة
       // =========================================================
       function getTodayMinutes(st = state) {
         return Math.max(0, Number(st.studyMinutesByDay?.[todayISO()]) || 0);
@@ -1543,6 +1596,22 @@
         return Math.max(10, Math.round(mins * 0.6));
       }
 
+      function logPointsEntry(reason, delta, balanceAfter) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        state.pointsHistory.unshift({
+          id: "pts_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          reason,
+          delta: Number(delta) || 0,
+          balance: Math.max(0, Number(balanceAfter) || 0),
+          dateISO: todayISO(),
+          timeStr
+        });
+        if (state.pointsHistory.length > 100) {
+          state.pointsHistory.length = 100;
+        }
+      }
+
       function logAchievement(title, type, ptsEarned, minsEarned, subjectId = "") {
         const now = new Date();
         const timeStr = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
@@ -1570,10 +1639,14 @@
         }
         const pts = ptsBonus !== null ? Number(ptsBonus) : calcSessionPoints(cleanMins);
         state.points += pts;
+
+        const subName = getSubjectNameById(subjectId);
+        const fullLabel = subName ? `${label} (${subName})` : (label || `إتمام جلسة تركيز (${cleanMins} دقيقة)`);
+        if (pts !== 0) {
+          logPointsEntry(fullLabel, pts, state.points);
+        }
         if (recordAch) {
-          const subName = getSubjectNameById(subjectId);
-          const fullLabel = subName ? `${label} (${subName})` : label;
-          logAchievement(fullLabel || `إتمام جلسة تركيز (${cleanMins} دقيقة)`, "session", pts, cleanMins, subjectId);
+          logAchievement(fullLabel, "session", pts, cleanMins, subjectId);
         }
         saveAndSync();
         return { cleanMins, pts };
@@ -1598,6 +1671,7 @@
 
         if (ptsToDeduct > 0) {
           state.points = Math.max(0, state.points - ptsToDeduct);
+          logPointsEntry(`حذف إنجاز: ${removed.title}`, -ptsToDeduct, state.points);
         }
         if (minsToDeduct > 0 && removed.dateISO) {
           const curDayMins = Number(state.studyMinutesByDay[removed.dateISO]) || 0;
@@ -1610,6 +1684,14 @@
 
         saveAndSync();
         showToast(`تم حذف الإنجاز وخصم ${ptsToDeduct} نقطة`);
+      }
+
+      function deletePointsEntryById(entryId) {
+        const idx = state.pointsHistory.findIndex((p) => p.id === entryId);
+        if (idx === -1) return;
+        state.pointsHistory.splice(idx, 1);
+        saveAndSync();
+        showToast("تم حذف السطر من سجل النقاط");
       }
 
       // =========================================================
@@ -1626,7 +1708,10 @@
       document.querySelectorAll("[data-pts-delta]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const delta = Number(btn.dataset.ptsDelta) || 0;
+          const prev = state.points;
           state.points = Math.max(0, state.points + delta);
+          const actualDelta = state.points - prev;
+          logPointsEntry(delta >= 0 ? "إضافة نقاط سريعة" : "خصم نقاط سريع", actualDelta, state.points);
           saveAndSync();
           showToast(delta >= 0 ? `تمت إضافة ${delta} نقطة` : `تم خصم ${Math.abs(delta)} نقطة`);
         });
@@ -1638,14 +1723,19 @@
           showToast("أدخل عدداً صحيحاً للنقاط");
           return;
         }
+        const prev = state.points;
         state.points = Math.max(0, state.points + val);
+        const actualDelta = state.points - prev;
+        logPointsEntry(val >= 0 ? "إضافة نقاط مخصصة" : "خصم نقاط مخصص", actualDelta, state.points);
         document.getElementById("customPointsInput").value = "";
         saveAndSync();
         showToast(val >= 0 ? `تمت إضافة ${val} نقطة` : `تم خصم ${Math.abs(val)} نقطة`);
       });
 
       document.getElementById("resetPointsBtn").addEventListener("click", () => {
+        const prev = state.points;
         state.points = 0;
+        logPointsEntry("تصفير رصيد النقاط", -prev, 0);
         saveAndSync();
         showToast("تم تصفير النقاط");
       });
@@ -1678,8 +1768,15 @@
         showToast("تم حذف سجل الإنجازات");
       }
 
+      function clearAllPointsLog() {
+        state.pointsHistory = [];
+        saveAndSync();
+        showToast("تم مسح سجل النقاط");
+      }
+
       document.getElementById("qcClearAchBtn").addEventListener("click", clearAllAchievements);
       document.getElementById("clearAchievementsInlineBtn").addEventListener("click", clearAllAchievements);
+      document.getElementById("clearPointsLogBtn").addEventListener("click", clearAllPointsLog);
 
       // تصدير واستيراد نسخة احتياطية JSON
       document.getElementById("exportBackupBtn").addEventListener("click", () => {
@@ -1736,9 +1833,12 @@
                 sub_history: Math.max(0, Number(incoming.minutesBySubject?.sub_history) || 0),
                 sub_arabic: Math.max(0, Number(incoming.minutesBySubject?.sub_arabic) || 0),
                 sub_math: Math.max(0, Number(incoming.minutesBySubject?.sub_math) || 0),
-                sub_english: Math.max(0, Number(incoming.minutesBySubject?.sub_english) || 0)
+                sub_english: Math.max(0, Number(incoming.minutesBySubject?.sub_english) || 0),
+                sub_social: Math.max(0, Number(incoming.minutesBySubject?.sub_social) || 0),
+                sub_science: Math.max(0, Number(incoming.minutesBySubject?.sub_science) || 0)
               },
               achievements: Array.isArray(incoming.achievements) ? incoming.achievements : [],
+              pointsHistory: Array.isArray(incoming.pointsHistory) ? incoming.pointsHistory : [],
               tasks: Array.isArray(incoming.tasks) ? incoming.tasks : [],
               subjects: normalizeSubjects(incoming.subjects)
             };
@@ -1867,86 +1967,69 @@
             firebase.initializeApp(FIREBASE_CONFIG);
           }
 
-          const attachRoomListeners = () => {
-            if (myToken !== roomInitToken) return;
+          const db = firebase.database();
+          const ref = db.ref(`study_rooms/${currentRoom}/members`);
+          dbMembersRef = ref;
 
-            const db = firebase.database();
-            const ref = db.ref(`study_rooms/${currentRoom}/members`);
-            dbMembersRef = ref;
-
-            const syncOwnMember = () => {
-              if (myToken !== roomInitToken || !dbMembersRef) return;
-              dbMembersRef.child(myUid).set(buildMemberRecord()).catch((err) => {
-                if (myToken !== roomInitToken) return;
-                pill.className = "pill warn";
-                pill.textContent = err?.code === "PERMISSION_DENIED"
-                  ? "مرفوض من قواعد Firebase (الكتابة)"
-                  : `خطأ كتابة: ${err?.code || "اتصال"}`;
-              });
-            };
-
-            syncOwnMember();
-
-            ref.on(
-              "value",
-              (snap) => {
-                if (myToken !== roomInitToken) return;
-                const val = snap.val();
-                const nextMap = {};
-
-                if (val && typeof val === "object") {
-                  for (const [key, item] of Object.entries(val)) {
-                    if (item && typeof item === "object" && isActiveRoomMember(item)) {
-                      const rawId = String(item.uid || key).trim().replace(/[.#$/\[\]]/g, "_");
-                      if (!rawId) continue;
-                      nextMap[rawId] = {
-                        uid: rawId,
-                        name: String(item.name || "طالب").trim() || "طالب",
-                        color: String(item.color || "#38bdf8"),
-                        points: Math.max(0, Number(item.points) || 0),
-                        todayMinutes: Math.max(0, Number(item.todayMinutes) || 0),
-                        weeklyMinutes: Math.max(0, Number(item.weeklyMinutes) || 0),
-                        weeklyHours: Number(item.weeklyHours) || Number(((Math.max(0, Number(item.weeklyMinutes) || 0)) / 60).toFixed(2)),
-                        weeklyTasks: Math.max(0, Number(item.weeklyTasks) || 0),
-                        weeklyAchievements: Math.max(0, Number(item.weeklyAchievements) || 0),
-                        updatedAt: Number(item.updatedAt) || 0
-                      };
-                    }
-                  }
-                }
-
-                if (!nextMap[myUid]) {
-                  syncOwnMember();
-                }
-                nextMap[myUid] = buildMemberRecord();
-                remoteMembers = nextMap;
-                pill.className = "pill ok";
-                pill.textContent = `متصل لحظياً • ${currentRoom} (${Object.keys(nextMap).length})`;
-                renderLeaderboard();
-              },
-              (err) => {
-                if (myToken !== roomInitToken) return;
-                pill.className = "pill warn";
-                pill.textContent = err?.code === "PERMISSION_DENIED"
-                  ? "مرفوض من قواعد Firebase (القراءة)"
-                  : `خطأ قراءة: ${err?.code || "اتصال"}`;
-                renderLeaderboard();
-              }
-            );
+          const syncOwnMember = () => {
+            if (myToken !== roomInitToken || !dbMembersRef) return;
+            dbMembersRef.child(myUid).set(buildMemberRecord()).catch((err) => {
+              if (myToken !== roomInitToken) return;
+              pill.className = "pill warn";
+              pill.textContent = err?.code === "PERMISSION_DENIED"
+                ? "مرفوض من قواعد Firebase (الكتابة)"
+                : `خطأ كتابة: ${err?.code || "اتصال"}`;
+            });
           };
 
-          if (typeof firebase.auth === "function") {
-            const auth = firebase.auth();
-            if (auth.currentUser) {
-              attachRoomListeners();
-            } else {
-              auth.signInAnonymously()
-                .then(() => attachRoomListeners())
-                .catch(() => attachRoomListeners());
+          syncOwnMember();
+
+          ref.on(
+            "value",
+            (snap) => {
+              if (myToken !== roomInitToken) return;
+              const val = snap.val();
+              const nextMap = {};
+
+              if (val && typeof val === "object") {
+                for (const [key, item] of Object.entries(val)) {
+                  if (item && typeof item === "object" && isActiveRoomMember(item)) {
+                    const rawId = String(item.uid || key).trim().replace(/[.#$/\[\]]/g, "_");
+                    if (!rawId) continue;
+                    nextMap[rawId] = {
+                      uid: rawId,
+                      name: String(item.name || "طالب").trim() || "طالب",
+                      color: String(item.color || "#38bdf8"),
+                      points: Math.max(0, Number(item.points) || 0),
+                      todayMinutes: Math.max(0, Number(item.todayMinutes) || 0),
+                      weeklyMinutes: Math.max(0, Number(item.weeklyMinutes) || 0),
+                      weeklyHours: Number(item.weeklyHours) || Number(((Math.max(0, Number(item.weeklyMinutes) || 0)) / 60).toFixed(2)),
+                      weeklyTasks: Math.max(0, Number(item.weeklyTasks) || 0),
+                      weeklyAchievements: Math.max(0, Number(item.weeklyAchievements) || 0),
+                      updatedAt: Number(item.updatedAt) || 0
+                    };
+                  }
+                }
+              }
+
+              if (!nextMap[myUid]) {
+                syncOwnMember();
+              }
+              nextMap[myUid] = buildMemberRecord();
+              remoteMembers = nextMap;
+              pill.className = "pill ok";
+              pill.textContent = `متصل لحظياً • ${currentRoom} (${Object.keys(nextMap).length})`;
+              renderLeaderboard();
+            },
+            (err) => {
+              if (myToken !== roomInitToken) return;
+              pill.className = "pill warn";
+              pill.textContent = err?.code === "PERMISSION_DENIED"
+                ? "مرفوض من قواعد Firebase (القراءة)"
+                : `خطأ قراءة: ${err?.code || "اتصال"}`;
+              renderLeaderboard();
             }
-          } else {
-            attachRoomListeners();
-          }
+          );
         } catch (err) {
           pill.className = "pill warn";
           pill.textContent = `خطأ تهيئة Firebase: ${err?.message || "تحقق من الإعدادات"}`;
@@ -2480,7 +2563,7 @@
       });
 
       // =========================================================
-      // 3. الساعات الأسبوعية وساعات اليوم والأهداف والمواظبة والمواد وسجل الإنجازات
+      // 3. الساعات الأسبوعية وساعات اليوم والأهداف والمواظبة والمواد وسجل الإنجازات وسجل النقاط
       // =========================================================
       function renderWeeklyAndAchievements() {
         const weekMins = getWeeklyMinutes(state);
@@ -2581,10 +2664,40 @@
             btn.addEventListener("click", () => deleteAchievementById(btn.dataset.delAch));
           });
         }
+
+        const ptsListEl = document.getElementById("pointsLogList");
+        if (!state.pointsHistory.length) {
+          ptsListEl.innerHTML = `<div class="log-meta">لا توجد حركات نقاط مسجلة بعد. ستظهر هنا كل نقطة تكتسبها أو تعدّلها.</div>`;
+        } else {
+          ptsListEl.innerHTML = state.pointsHistory
+            .slice(0, 40)
+            .map((p) => {
+              const delta = Number(p.delta) || 0;
+              const signStr = delta > 0 ? `+${delta}` : `${delta}`;
+              const badgeCls = delta > 0 ? "ok" : delta < 0 ? "danger" : "warn";
+              return `
+                <div class="log-item">
+                  <div>
+                    <div style="font-weight:700;">${escapeHtml(p.reason)}</div>
+                    <div class="log-meta">${escapeHtml(p.dateISO)} • ${escapeHtml(p.timeStr || "")} • الرصيد: ${Number(p.balance) || 0} ن</div>
+                  </div>
+                  <div class="log-right-actions">
+                    <span class="pill ${badgeCls}">${signStr} ن</span>
+                    <button type="button" class="btn btn-sm btn-danger" data-del-pts="${escapeHtml(p.id)}" title="حذف من سجل النقاط">✕</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+          ptsListEl.querySelectorAll("[data-del-pts]").forEach((btn) => {
+            btn.addEventListener("click", () => deletePointsEntryById(btn.dataset.delPts));
+          });
+        }
       }
 
       // =========================================================
-      // 4. أهداف اليوم والمواد الأربع (التاريخ، العربي، الرياضيات، الإنجليزي)
+      // 4. أهداف اليوم والمواد الست
       // =========================================================
       document.getElementById("taskForm").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -2633,10 +2746,13 @@
             task.done = chk.checked;
             if (!prevDone && task.done) {
               state.points += 15;
+              logPointsEntry(`إنجاز هدف: ${task.title}`, 15, state.points);
               logAchievement(`إنجاز هدف: ${task.title}`, "task", 15, 0);
               showToast("تم إنجاز الهدف (+15 نقطة)");
             } else if (prevDone && !task.done) {
+              const prev = state.points;
               state.points = Math.max(0, state.points - 15);
+              logPointsEntry(`إلغاء تحديد هدف: ${task.title}`, state.points - prev, state.points);
             }
             saveAndSync();
           });
@@ -2781,11 +2897,14 @@
                 state.minutesBySubject[sub.id] = (Number(state.minutesBySubject[sub.id]) || 0) + mins;
               }
               state.points += 20;
+              logPointsEntry(`إتمام محاضرة (${sub.name}): ${lec.title}`, 20, state.points);
               logAchievement(`إتمام محاضرة (${sub.name} • ${mins}د): ${lec.title}`, "lecture", 20, mins, sub.id);
               saveAndSync();
               showToast(`تم إتمام المحاضرة (+20 نقطة و +${mins} دقيقة)`);
             } else if (prevDone && !lec.done) {
+              const prev = state.points;
               state.points = Math.max(0, state.points - 20);
+              logPointsEntry(`إلغاء تحديد محاضرة (${sub.name}): ${lec.title}`, state.points - prev, state.points);
               const dKey = todayISO();
               state.studyMinutesByDay[dKey] = Math.max(0, (Number(state.studyMinutesByDay[dKey]) || 0) - mins);
               if (Object.prototype.hasOwnProperty.call(state.minutesBySubject, sub.id)) {
