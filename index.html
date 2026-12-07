@@ -676,8 +676,10 @@
       }
 
       const STORAGE_KEY = "mozakra_state_v2_" + myUid;
+      const LEGACY_STORAGE_KEY = "mozakra_state_" + myUid;
       const ROOM_STORAGE_KEY = "mozakra_room_code_v1";
       const ROOM_FALLBACK_PREFIX = "mozakra_room_cache_v2_";
+      const LEGACY_ROOM_FALLBACK_PREFIX = "mozakra_room_cache_";
       const POINTS_LOG_FALLBACK_PREFIX = "mozakra_points_log_v1_";
 
       function getWeekStartISO(date = new Date()) {
@@ -728,13 +730,42 @@
         };
       }
 
-      function loadState() {
+      function findLegacyStateCandidate() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          if (localStorage.getItem(LEGACY_STORAGE_KEY)) {
+            return JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY));
+          }
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith("mozakra_state_") && !k.startsWith("mozakra_state_v2_")) {
+              const raw = localStorage.getItem(k);
+              if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && (parsed.points || (Array.isArray(parsed.tasks) && parsed.tasks.length) || (Array.isArray(parsed.subjects) && parsed.subjects.length))) {
+                  return parsed;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function loadState() {
+        let migratedFromLegacy = false;
+        try {
           const base = defaultState();
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const legacy = findLegacyStateCandidate();
+            if (legacy) {
+              raw = JSON.stringify(legacy);
+              migratedFromLegacy = true;
+            }
+          }
           if (!raw) return base;
           const p = JSON.parse(raw);
-          return {
+          const merged = {
             weekStart: typeof p.weekStart === "string" ? p.weekStart : base.weekStart,
             profile: {
               name: typeof p.profile?.name === "string" && p.profile.name.trim() ? p.profile.name.trim() : base.profile.name,
@@ -742,7 +773,7 @@
               liveStatus: ["studying", "break", "offline"].includes(p.profile?.liveStatus) ? p.profile.liveStatus : "studying",
               currentTopic: typeof p.profile?.currentTopic === "string" ? p.profile.currentTopic : base.profile.currentTopic
             },
-            streakDays: Number(p.streakDays) || 0,
+            streakDays: Number(p.streakDays) || 1,
             lastActiveDay: typeof p.lastActiveDay === "string" ? p.lastActiveDay : todayISO(),
             xp: Number(p.xp) || 0,
             points: Number(p.points) || 0,
@@ -756,6 +787,10 @@
             tasks: Array.isArray(p.tasks) ? p.tasks : base.tasks,
             subjects: Array.isArray(p.subjects) ? p.subjects : base.subjects
           };
+          if (migratedFromLegacy) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          }
+          return merged;
         } catch (_) {
           return defaultState();
         }
@@ -999,7 +1034,7 @@
         const hr = new Date().getHours();
         const isNightOwl = (st.achievements || []).some((a) => {
           const t = a.timeStr || "";
-          return hr >= 0 && hr < 5 || t.includes("١٢") || t.includes("١ ص") || t.includes("٢ ص");
+          return (hr >= 0 && hr < 5) || t.includes("١٢") || t.includes("١ ص") || t.includes("٢ ص");
         }) || (Number(st.nightMinutes) || 0) >= 60;
         const isMorningHero = (Number(st.morningMinutes) || 0) >= 60;
         const isStreak7 = (Number(st.streakDays) || 0) >= 7;
@@ -1043,7 +1078,10 @@
       function loadLocalRoomCache() {
         try {
           const key = ROOM_FALLBACK_PREFIX + currentRoom;
-          return JSON.parse(localStorage.getItem(key) || "{}");
+          const cur = JSON.parse(localStorage.getItem(key) || "{}");
+          if (cur && Object.keys(cur).length) return cur;
+          const legacy = JSON.parse(localStorage.getItem(LEGACY_ROOM_FALLBACK_PREFIX + currentRoom) || "{}");
+          return legacy && typeof legacy === "object" ? legacy : {};
         } catch (_) {
           return {};
         }
@@ -1742,7 +1780,7 @@
         `;
 
         const achListEl = document.getElementById("achievementsList");
-        const weekAchs = (state.achievements || []).filter((a) => (a.dateISO || "") >= getWeekStartISO());
+        const weekAchs = (state.achievements || []).filter((a) => !a.dateISO || a.dateISO >= getWeekStartISO());
         if (!weekAchs.length) {
           achListEl.innerHTML = `<div class="log-meta">لا توجد إنجازات مسجلة هذا الأسبوع بعد.</div>`;
         } else {
@@ -1757,7 +1795,7 @@
                       ${escapeHtml(a.title)}
                       <span class="pill ${isManual ? "warn" : "ok"}" style="margin-right:4px;">${isManual ? "Manual" : "Live"}</span>
                     </div>
-                    <div class="log-meta">${escapeHtml(a.dateISO)} • ${escapeHtml(a.timeStr || "")}</div>
+                    <div class="log-meta">${escapeHtml(a.dateISO || todayISO())} • ${escapeHtml(a.timeStr || "")}</div>
                   </div>
                   <span class="pill ok">+${Number(a.points) || 0} ن</span>
                 </div>
