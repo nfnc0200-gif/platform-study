@@ -552,7 +552,7 @@
         </div>
         <div class="guide-item">
           <h3>⚡ تحدي السرعة الجماعي (Sprint)</h3>
-          <p>ابدأ تحدياً جماعياً لمدة محددة؛ إيقاف المؤقت أو الخروج من الصفحة أثناء التحدي يُسقطه فوراً، بينما إتمامه يمنح الفائز تاج 👑 و+40 نقطة إضافية.</p>
+          <p>ابدأ تحدياً جماعياً لمدة محددة فيبدأ المؤقت عند الجميع؛ وعند انتهائه تُحتسب النقاط الأساسية + 40 نقطة الفوز وتُحدّث ساعات ونقاط الجميع في الغرفة.</p>
         </div>
         <div class="guide-item">
           <h3>✅ المهام والمراجعة المتباعدة</h3>
@@ -796,7 +796,11 @@
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <div>
                 <strong style="color:#fde047;">⚡ تحدي السرعة الجماعي (Sprint)</strong>
-                <div id="sprintStatusText" class="log-meta">لا يوجد تحدٍ نشط الآن — الإيقاف أو الخروج من الصفحة يُسقط التحدي فوراً!</div>
+                <div id="sprintStatusText" class="log-meta">لا يوجد تحدٍ نشط الآن — يبدأ عند الجميع تلقائياً وعند انتهائه تُحتسب النقاط والإضافات للجميع!</div>
+                <div id="sprintSharedTimerBox" style="display:none;margin-top:6px;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="pill gold" id="sprintSharedCountdown" style="font-size:0.86rem;direction:ltr;">00:00</span>
+                  <button id="joinActiveSprintBtn" type="button" class="btn btn-sm btn-good">⚡ مزامنة مؤقتي مع التحدي الآن</button>
+                </div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <select id="sprintMinutesSelect" class="input" style="padding:5px 8px;font-size:0.78rem;">
@@ -1086,11 +1090,15 @@
       let dbConnectedRef = null;
       let heartbeatTimer = null;
       let restPollTimer = null;
+      let sprintSyncTimer = null;
+      let lastAutoStartedSprintId = null;
+      let lastRewardedSprintId = null;
       let permissionDeniedShown = false;
 
       let toastTimer = null;
       function showToast(msg) {
         const el = document.getElementById("toast");
+        if (!el) return;
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
@@ -1376,6 +1384,8 @@
         roomPointsLogs = [];
         roomFeedItems = [];
         activeSprint = null;
+        lastAutoStartedSprintId = null;
+        lastRewardedSprintId = null;
         saveAndSync();
         showToast("تم التصفير الشامل وإعادة كل الساعات والنقاط إلى الصفر");
       }
@@ -1770,6 +1780,32 @@
         return `${RTDB_URL}/${cleanPath}.json`;
       }
 
+      function handleIncomingSprintState(incomingSprint) {
+        const prevSprintId = activeSprint?.id || null;
+        const prevStatus = activeSprint?.status || null;
+        activeSprint = incomingSprint || null;
+        renderSprintBanner();
+
+        if (
+          incomingSprint &&
+          incomingSprint.status === "active" &&
+          getRemainingSprintSeconds(incomingSprint) > 0 &&
+          (incomingSprint.id !== prevSprintId || prevStatus !== "active") &&
+          lastAutoStartedSprintId !== incomingSprint.id
+        ) {
+          lastAutoStartedSprintId = incomingSprint.id;
+          engageSharedSprintForMe(incomingSprint, false);
+        } else if (
+          incomingSprint &&
+          incomingSprint.status === "completed" &&
+          incomingSprint.id &&
+          lastRewardedSprintId !== incomingSprint.id &&
+          (lastAutoStartedSprintId === incomingSprint.id || incomingSprint.startedByUid === myUid)
+        ) {
+          awardSharedSprintCompletionToMe(incomingSprint);
+        }
+      }
+
       async function pullRoomSnapshotViaRest() {
         const pill = document.getElementById("syncStatusPill");
         try {
@@ -1806,8 +1842,7 @@
             }
 
             if (roomData.active_sprint !== undefined) {
-              activeSprint = roomData.active_sprint || null;
-              renderSprintBanner();
+              handleIncomingSprintState(roomData.active_sprint || null);
             }
 
             if (roomData.feed && typeof roomData.feed === "object") {
@@ -2015,8 +2050,7 @@
             dbSprintRef.on(
               "value",
               (snap) => {
-                activeSprint = snap.val() || null;
-                renderSprintBanner();
+                handleIncomingSprintState(snap.val() || null);
               },
               (err) => setFirebaseWriteErrorBadge(err)
             );
@@ -2071,7 +2105,7 @@
 
         restPollTimer = setInterval(() => {
           pullRoomSnapshotViaRest();
-        }, 5000);
+        }, 3000);
       }
 
       function updateClock() {
@@ -2181,77 +2215,69 @@
         flipSecsEl.textContent = s;
       }
 
-      function failActiveSprintIfNeeded(reasonText) {
-        if (!activeSprint || activeSprint.status !== "active") return;
-        const failed = { ...activeSprint, status: "failed", reason: reasonText, failedBy: state.profile.name, ts: Date.now() };
-        activeSprint = failed;
-        renderSprintBanner();
-        if (dbSprintRef) dbSprintRef.set(failed).catch(setFirebaseWriteErrorBadge);
-        pushRoomEvent(`❌ سقط التحدي الجماعي: ${reasonText}`, "sprint_fail");
-        showToast(reasonText);
+      function awardSharedSprintCompletionToMe(sprintObj) {
+        if (!sprintObj || !sprintObj.id || lastRewardedSprintId === sprintObj.id) return;
+        lastRewardedSprintId = sprintObj.id;
+        const doneMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
+        const bonus = 40;
+        const earnedPts = calculatePointsForMinutes(doneMins) + bonus;
+        state.sprintWins = (Number(state.sprintWins) || 0) + 1;
+        addStudyMinutes(doneMins, `إتمام التحدي الجماعي (${doneMins} د) + فوز (+${bonus} نقطة)`, {
+          type: "session",
+          tag: "Live",
+          customPoints: earnedPts
+        });
+        if (state.profile.currentTopic) scheduleSpacedReview(state.profile.currentTopic, "تحدي جماعي");
+        playCheerSound("hype");
+        showToast(`🏆 اكتمل التحدي الجماعي! أُضيفت ${doneMins} دقيقة و +${earnedPts} نقطة لحسابك.`);
       }
 
-      function setPresetMinutes(mins) {
-        failActiveSprintIfNeeded("تغيير نمط المؤقت ألغى التحدي الجماعي!");
+      function getRemainingSprintSeconds(sprintObj = activeSprint) {
+        if (!sprintObj || sprintObj.status !== "active") return 0;
+        const durMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
+        const startedAt = Number(sprintObj.startedAt) || Date.now();
+        const endAt = Number(sprintObj.endAt) || (startedAt + durMins * 60 * 1000);
+        return Math.max(0, Math.floor((endAt - Date.now()) / 1000));
+      }
+
+      function syncMyTimerWithActiveSprint(showNotify = false) {
+        if (!activeSprint || activeSprint.status !== "active") return;
+        const remSecs = getRemainingSprintSeconds(activeSprint);
+        if (remSecs <= 0) return;
+
         openSessionMode = false;
         finishOpenBtn.style.display = "none";
-        const m = Math.max(1, Math.min(240, Number(mins) || 25));
         clearInterval(timerId);
         isRunning = false;
-        startPauseBtn.textContent = "تشغيل";
-        timerStatusPill.className = "pill";
-        timerStatusPill.textContent = `${m} دقيقة (${calculatePointsForMinutes(m)} نقطة)`;
-        timerMinutes = m;
-        secondsLeft = m * 60;
+
+        const mins = Math.max(1, Math.min(240, Number(activeSprint.durationMins) || 60));
+        timerMinutes = mins;
+        secondsLeft = remSecs;
+        timerStatusPill.className = "pill ok";
+        timerStatusPill.textContent = `تحدٍ جماعي نشط (${mins} د)`;
         document.querySelectorAll(".preset-btn").forEach((b) => {
-          b.classList.toggle("active", Number(b.dataset.mins) === m);
+          b.classList.toggle("active", Number(b.dataset.mins) === mins);
         });
         renderTimerDisplay(true);
+        startLocalTimerEngine(remSecs);
+        if (showNotify) {
+          playCheerSound("power");
+          showToast(`⚡ تم بدء ومزامنة مؤقت التحدي الجماعي (${mins} دقيقة) عندك!`);
+        }
       }
 
-      document.querySelectorAll(".preset-btn").forEach((btn) => {
-        btn.addEventListener("click", () => setPresetMinutes(btn.dataset.mins));
-      });
-
-      document.getElementById("openModeBtn").addEventListener("click", () => {
-        failActiveSprintIfNeeded("التبديل إلى جلسة مفتوحة ألغى التحدي الجماعي!");
-        clearInterval(timerId);
-        isRunning = false;
-        openSessionMode = true;
-        openElapsedSecs = 0;
-        startPauseBtn.textContent = "تشغيل";
-        finishOpenBtn.style.display = "inline-flex";
-        timerStatusPill.className = "pill";
-        timerStatusPill.textContent = "جلسة مفتوحة (60 د = 50 ن)";
-        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
-        renderTimerDisplay(true);
-      });
-
-      document.getElementById("applyCustomMinsBtn").addEventListener("click", () => {
-        const val = parseInt(document.getElementById("customMinsInput").value, 10);
-        if (!val || val < 1 || val > 240) {
-          showToast("أدخل عدداً بين 1 و 240 دقيقة");
-          return;
+      function startLocalTimerEngine(initialSecs = null) {
+        if (typeof initialSecs === "number") {
+          secondsLeft = Math.max(0, initialSecs);
+          renderTimerDisplay(true);
         }
-        setPresetMinutes(val);
-      });
-
-      startPauseBtn.addEventListener("click", () => {
-        if (isRunning) {
-          failActiveSprintIfNeeded("إيقاف المؤقت مؤقتاً أسقط التحدي الجماعي!");
-          clearInterval(timerId);
-          isRunning = false;
-          startPauseBtn.textContent = "استئناف";
-          timerStatusPill.className = "pill warn";
-          timerStatusPill.textContent = "متوقف مؤقتاً";
-          return;
-        }
-
+        if (isRunning) return;
         isRunning = true;
         startPauseBtn.textContent = "إيقاف مؤقت";
         timerStatusPill.className = "pill ok";
         timerStatusPill.textContent = openSessionMode ? "جلسة مفتوحة نشطة..." : "جاري التركيز...";
 
+        clearInterval(timerId);
         timerId = setInterval(() => {
           continuousFocusSecs += 1;
           if (continuousFocusSecs > 0 && continuousFocusSecs % (20 * 60) === 0) {
@@ -2280,19 +2306,34 @@
             secondsLeft = timerMinutes * 60;
             renderTimerDisplay(true);
 
-            let bonus = 0;
-            if (activeSprint && activeSprint.status === "active" && Number(activeSprint.durationMins) === doneMins) {
-              bonus = 40;
-              state.sprintWins = (Number(state.sprintWins) || 0) + 1;
-              const winObj = { ...activeSprint, status: "completed", winnerName: state.profile.name };
+            const isSharedSprint = Boolean(activeSprint && activeSprint.status === "active" && Number(activeSprint.durationMins) === doneMins);
+            if (isSharedSprint) {
+              const winObj = {
+                ...activeSprint,
+                id: activeSprint.id || ("sp_" + Date.now()),
+                status: "completed",
+                winnerName: state.profile.name,
+                finishedAt: Date.now()
+              };
               activeSprint = winObj;
-              if (dbSprintRef) dbSprintRef.set(winObj).catch(setFirebaseWriteErrorBadge);
+              renderSprintBanner();
+              if (dbSprintRef) {
+                dbSprintRef.set(winObj).catch(setFirebaseWriteErrorBadge);
+              } else {
+                fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/active_sprint`), {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(winObj)
+                }).catch(() => {});
+              }
               playCheerSound("hype");
-              pushRoomEvent(`👑 ${state.profile.name} أنهى التحدي الجماعي (${doneMins} د) وحصل على تاج و +40 نقطة!`, "sprint_win");
+              pushRoomEvent(`👑 انتهى التحدي الجماعي (${doneMins} د) واحتُسبت النقاط +40 نقطة إضافية للجميع!`, "sprint_win");
+              awardSharedSprintCompletionToMe(winObj);
+              return;
             }
 
-            const earnedPts = calculatePointsForMinutes(doneMins) + bonus;
-            addStudyMinutes(doneMins, `جلسة تركيز (${doneMins} دقيقة)${bonus ? " + فوز بتحدي السرعة" : ""}`, {
+            const earnedPts = calculatePointsForMinutes(doneMins);
+            addStudyMinutes(doneMins, `جلسة تركيز (${doneMins} دقيقة)`, {
               type: "session",
               tag: "Live",
               customPoints: earnedPts
@@ -2302,10 +2343,94 @@
             showToast(`أحسنت! أتممت ${doneMins} دقيقة (+${earnedPts} نقطة)`);
           }
         }, 1000);
+      }
+
+      function engageSharedSprintForMe(sprintObj, showNotify = true) {
+        if (!sprintObj || sprintObj.status !== "active") return;
+        const remSecs = getRemainingSprintSeconds(sprintObj);
+        if (remSecs <= 0) return;
+
+        openSessionMode = false;
+        finishOpenBtn.style.display = "none";
+        clearInterval(timerId);
+        isRunning = false;
+
+        const mins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
+        timerMinutes = mins;
+        secondsLeft = remSecs;
+        timerStatusPill.className = "pill ok";
+        timerStatusPill.textContent = `تحدٍ جماعي نشط (${mins} د)`;
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.mins) === mins);
+        });
+        renderTimerDisplay(true);
+        startLocalTimerEngine(remSecs);
+        playCheerSound("power");
+        if (showNotify) {
+          showToast(`⚡ بدأ مؤقت التحدي الجماعي (${mins} دقيقة) عندك الآن!`);
+        }
+      }
+
+      function setPresetMinutes(mins) {
+        openSessionMode = false;
+        finishOpenBtn.style.display = "none";
+        const m = Math.max(1, Math.min(240, Number(mins) || 25));
+        clearInterval(timerId);
+        isRunning = false;
+        startPauseBtn.textContent = "تشغيل";
+        timerStatusPill.className = "pill";
+        timerStatusPill.textContent = `${m} دقيقة (${calculatePointsForMinutes(m)} نقطة)`;
+        timerMinutes = m;
+        secondsLeft = m * 60;
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.mins) === m);
+        });
+        renderTimerDisplay(true);
+      }
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => setPresetMinutes(btn.dataset.mins));
+      });
+
+      document.getElementById("openModeBtn").addEventListener("click", () => {
+        clearInterval(timerId);
+        isRunning = false;
+        openSessionMode = true;
+        openElapsedSecs = 0;
+        startPauseBtn.textContent = "تشغيل";
+        finishOpenBtn.style.display = "inline-flex";
+        timerStatusPill.className = "pill";
+        timerStatusPill.textContent = "جلسة مفتوحة (60 د = 50 ن)";
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        renderTimerDisplay(true);
+      });
+
+      document.getElementById("applyCustomMinsBtn").addEventListener("click", () => {
+        const val = parseInt(document.getElementById("customMinsInput").value, 10);
+        if (!val || val < 1 || val > 240) {
+          showToast("أدخل عدداً بين 1 و 240 دقيقة");
+          return;
+        }
+        setPresetMinutes(val);
+      });
+
+      startPauseBtn.addEventListener("click", () => {
+        if (isRunning) {
+          clearInterval(timerId);
+          isRunning = false;
+          startPauseBtn.textContent = "استئناف";
+          timerStatusPill.className = "pill warn";
+          timerStatusPill.textContent = "متوقف مؤقتاً";
+          return;
+        }
+        if (activeSprint && activeSprint.status === "active" && getRemainingSprintSeconds(activeSprint) > 0) {
+          syncMyTimerWithActiveSprint(true);
+          return;
+        }
+        startLocalTimerEngine();
       });
 
       finishOpenBtn.addEventListener("click", () => {
-        failActiveSprintIfNeeded("إنهاء التحدي مبكراً أسقط التحدي الجماعي!");
         clearInterval(timerId);
         isRunning = false;
         const mins = Math.max(1, Math.round(openElapsedSecs / 60));
@@ -2320,7 +2445,6 @@
       });
 
       finishNowBtn.addEventListener("click", () => {
-        failActiveSprintIfNeeded("إنهاء الجلسة فوراً أسقط التحدي الجماعي!");
         clearInterval(timerId);
         isRunning = false;
         startPauseBtn.textContent = "تشغيل";
@@ -2353,7 +2477,6 @@
       });
 
       document.getElementById("resetTimerBtn").addEventListener("click", () => {
-        failActiveSprintIfNeeded("إعادة ضبط المؤقت أسقط التحدي الجماعي!");
         if (openSessionMode) {
           clearInterval(timerId);
           isRunning = false;
@@ -2365,44 +2488,77 @@
         }
       });
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden && isRunning && activeSprint && activeSprint.status === "active") {
-          failActiveSprintIfNeeded("الخروج أو التبديل من الصفحة أسقط التحدي الجماعي!");
-        }
-      });
-
       document.getElementById("startSprintBtn").addEventListener("click", () => {
         const mins = parseInt(document.getElementById("sprintMinutesSelect").value, 10) || 60;
-        if (!openSessionMode) {
-          setPresetMinutes(mins);
-        }
+        const nowTs = Date.now();
         const sprintObj = {
-          id: "sp_" + Date.now(),
+          id: "sp_" + nowTs + "_" + Math.random().toString(36).slice(2, 6),
           durationMins: mins,
           startedBy: state.profile.name,
+          startedByUid: myUid,
           status: "active",
-          startedAt: Date.now()
+          startedAt: nowTs,
+          endAt: nowTs + mins * 60 * 1000
         };
+        lastAutoStartedSprintId = sprintObj.id;
         activeSprint = sprintObj;
         renderSprintBanner();
-        if (dbSprintRef) dbSprintRef.set(sprintObj).catch(setFirebaseWriteErrorBadge);
-        playCheerSound("power");
-        pushRoomEvent(`⚡ ${state.profile.name} بدأ تحدي سرعة جماعي لمدة ${mins} دقيقة — ممنوع التوقف!`, "sprint_start");
-        if (!isRunning) startPauseBtn.click();
+
+        if (dbSprintRef) {
+          dbSprintRef.set(sprintObj).catch(setFirebaseWriteErrorBadge);
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/active_sprint`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sprintObj)
+          }).catch(() => {});
+        }
+
+        pushRoomEvent(`⚡ ${state.profile.name} بدأ تحدي سرعة جماعي لمدة ${mins} دقيقة — بدأ الوقت عند الجميع!`, "sprint_start");
+        engageSharedSprintForMe(sprintObj, true);
       });
+
+      const joinActiveSprintBtn = document.getElementById("joinActiveSprintBtn");
+      if (joinActiveSprintBtn) {
+        joinActiveSprintBtn.addEventListener("click", () => {
+          if (activeSprint && activeSprint.status === "active") {
+            syncMyTimerWithActiveSprint(true);
+          }
+        });
+      }
 
       function renderSprintBanner() {
         const el = document.getElementById("sprintStatusText");
+        const box = document.getElementById("sprintSharedTimerBox");
+        const cdEl = document.getElementById("sprintSharedCountdown");
+
+        if (sprintSyncTimer) {
+          clearInterval(sprintSyncTimer);
+          sprintSyncTimer = null;
+        }
+
         if (!activeSprint) {
-          el.textContent = "لا يوجد تحدٍ نشط الآن — الإيقاف أو الخروج من الصفحة يُسقط التحدي فوراً!";
+          if (box) box.style.display = "none";
+          el.textContent = "لا يوجد تحدٍ نشط الآن — يبدأ عند الجميع تلقائياً وعند انتهائه تُحتسب النقاط والإضافات للجميع!";
           return;
         }
         if (activeSprint.status === "active") {
-          el.innerHTML = `<span class="pill ok">تحدٍ نشط: ${Number(activeSprint.durationMins)} دقيقة</span> بدأه <strong>${escapeHtml(activeSprint.startedBy || "")}</strong> — الفائز يحصل على تاج 👑 و +40 نقطة.`;
+          const updateCountdownLabel = () => {
+            const rem = getRemainingSprintSeconds(activeSprint);
+            const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+            const ss = String(rem % 60).padStart(2, "0");
+            if (cdEl) cdEl.textContent = `⏳ متبقي التحدي: ${mm}:${ss}`;
+            el.innerHTML = `<span class="pill ok">تحدٍ نشط عند الجميع: ${Number(activeSprint.durationMins)} دقيقة</span> بدأه <strong>${escapeHtml(activeSprint.startedBy || "")}</strong> — عند الانتهاء تُحتسب النقاط +40 نقطة للجميع.`;
+          };
+          updateCountdownLabel();
+          if (box) box.style.display = "flex";
+          sprintSyncTimer = setInterval(updateCountdownLabel, 1000);
         } else if (activeSprint.status === "failed") {
-          el.innerHTML = `<span class="pill danger">سقط التحدي</span> السبب: ${escapeHtml(activeSprint.reason || "تم الإيقاف")}`;
+          if (box) box.style.display = "none";
+          el.innerHTML = `<span class="pill danger">توقف التحدي</span> ${escapeHtml(activeSprint.reason || "")}`;
         } else if (activeSprint.status === "completed") {
-          el.innerHTML = `<span class="pill gold">اكتمل التحدي 👑</span> الفائز: <strong>${escapeHtml(activeSprint.winnerName || activeSprint.startedBy || "")}</strong> (+40 نقطة)`;
+          if (box) box.style.display = "none";
+          el.innerHTML = `<span class="pill gold">اكتمل التحدي 👑</span> تم احتساب النقاط +40 نقطة إضافية للجميع`;
         }
       }
 
@@ -3021,6 +3177,14 @@
         saveAndSync();
       });
 
+      function findControlByAttr(container, attrName, value) {
+        const all = container.querySelectorAll(`[${attrName}]`);
+        for (const el of all) {
+          if (el.getAttribute(attrName) === value) return el;
+        }
+        return null;
+      }
+
       function renderSubjects() {
         const container = document.getElementById("subjectsContainer");
         if (!state.subjects.length) {
@@ -3094,8 +3258,8 @@
         container.querySelectorAll("[data-add-lec]").forEach((btn) => {
           btn.addEventListener("click", () => {
             const subId = btn.dataset.addLec;
-            const input = container.querySelector(`[data-lec-input="${CSS.escape(subId)}"]`);
-            const cSel = container.querySelector(`[data-lec-chunks="${CSS.escape(subId)}"]`);
+            const input = findControlByAttr(container, "data-lec-input", subId);
+            const cSel = findControlByAttr(container, "data-lec-chunks", subId);
             const title = input ? input.value.trim() : "";
             if (!title) return;
             const cCount = Math.max(1, Math.min(4, parseInt(cSel?.value || "1", 10) || 1));
