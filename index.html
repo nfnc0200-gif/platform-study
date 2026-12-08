@@ -168,7 +168,6 @@
     .btn-danger { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.35); color: var(--danger); }
     .btn-sm { padding: 5px 10px; font-size: 0.77rem; border-radius: 8px; }
 
-    /* Guide Drawer Styling */
     .guide-panel {
       display: none;
       background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(23, 37, 66, 0.92));
@@ -273,6 +272,20 @@
     .stat-tile { background: rgba(6, 9, 19, 0.65); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; }
     .stat-label { font-size: 0.72rem; color: var(--text-muted); }
     .stat-val { font-size: 1.15rem; font-weight: 900; color: var(--accent); margin-top: 2px; }
+
+    .quick-hours-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(52, 211, 153, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .quick-hours-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
 
     .week-bars {
       display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 105px;
@@ -404,7 +417,6 @@
 </head>
 <body>
   <div class="container">
-    <!-- Top Header -->
     <header class="card topbar">
       <div class="brand-group">
         <div class="brand-mark">م</div>
@@ -459,7 +471,6 @@
       </div>
     </header>
 
-    <!-- Collapsible Instructions Panel -->
     <section id="instructionsPanel" class="guide-panel" aria-label="دليل وتعليمات استخدام الموقع">
       <div class="card-title-row" style="margin-bottom:4px;">
         <h2 class="card-title">📖 دليل التعليمات الكامل لكل ميزة في الموقع</h2>
@@ -493,10 +504,26 @@
           <p>انضم لرمز غرفة مشترك مع أصدقائك لمتابعة الترتيب وسجل النقاط والساعات وسبب كل حركة. عند التصفير الأسبوعي يتم حفظ الأسبوع السابق في الأرشيف والاحتفاظ بالاستريك.</p>
         </div>
       </div>
+
+      <div class="guide-item" style="margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <h3>🔐 قواعد Firebase Realtime Database الصحيحة (انسخها إلى Rules ثم Publish)</h3>
+          <button id="copyFirebaseRulesBtn" type="button" class="btn btn-sm btn-good">📋 نسخ القواعد</button>
+        </div>
+        <pre id="firebaseRulesCode" dir="ltr" style="text-align:left;background:rgba(2,6,23,0.9);border:1px solid rgba(148,163,184,0.22);border-radius:10px;padding:10px;font-size:0.75rem;overflow-x:auto;color:#e2e8f0;">{
+  "rules": {
+    "study_rooms": {
+      "$roomId": {
+        ".read": "$roomId.matches(/^[A-Za-z0-9_-]{2,32}$/)",
+        ".write": "$roomId.matches(/^[A-Za-z0-9_-]{2,32}$/)"
+      }
+    }
+  }
+}</pre>
+      </div>
     </section>
 
     <main class="grid-main">
-      <!-- Left Column -->
       <div class="col-stack">
         <section class="card">
           <div class="card-title-row">
@@ -527,11 +554,12 @@
 
           <div class="timer-actions">
             <button id="startPauseBtn" type="button" class="btn btn-primary">تشغيل</button>
+            <button id="finishNowBtn" type="button" class="btn btn-good">🏁 إنهاء وتحويل لنقاط</button>
             <button id="finishOpenBtn" type="button" class="btn btn-good" style="display:none;">إنهاء وحفظ الجلسة المفتوحة</button>
             <button id="resetTimerBtn" type="button" class="btn">إعادة ضبط</button>
           </div>
 
-          <details style="margin-bottom:12px;background:rgba(6,9,19,0.55);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;">
+          <details style="margin-bottom:12px;background:rgba(6, 9, 19, 0.55);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;">
             <summary style="cursor:pointer;font-weight:800;font-size:0.86rem;">📝 إضافة جلسة يدوية بأثر رجعي (60 دقيقة = 50 نقطة)</summary>
             <form id="manualSessionForm" class="form-row" style="margin-top:10px;margin-bottom:0;">
               <input id="manualSubjectInput" class="input" type="text" placeholder="المادة أو الدرس..." required />
@@ -594,6 +622,25 @@
             </div>
           </div>
 
+          <div class="quick-hours-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:0.86rem;color:var(--accent);">⏰ نسيت تشغل المؤقت؟ زوّد ساعات أو دقائق مذاكرتك فوراً</strong>
+              <span class="pill ok">تُضاف للساعات + النقاط + XP</span>
+            </div>
+            <div class="quick-hours-presets">
+              <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="30">+ 30 دقيقة (25 ن)</button>
+              <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="60">+ 1 ساعة (50 ن)</button>
+              <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="90">+ 1.5 ساعة (75 ن)</button>
+              <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="120">+ 2 ساعة (100 ن)</button>
+            </div>
+            <form id="quickAddHoursForm" class="form-row" style="margin-bottom:0;">
+              <input id="forgottenHoursInput" class="input" type="number" min="0" max="24" step="1" placeholder="ساعات (مثلاً 2)" style="max-width:135px;" />
+              <input id="forgottenMinsInput" class="input" type="number" min="0" max="59" step="1" placeholder="دقائق (مثلاً 30)" style="max-width:140px;" />
+              <input id="forgottenNoteInput" class="input" type="text" maxlength="50" placeholder="المادة / السبب (اختياري)" />
+              <button type="submit" class="btn btn-sm btn-primary">+ إضافة للساعات</button>
+            </form>
+          </div>
+
           <div id="weekBars" class="week-bars"></div>
 
           <div id="weeklyRecapCard" class="recap-card">
@@ -604,8 +651,23 @@
             <div id="weeklyRecapContent" style="font-size:0.83rem;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;"></div>
           </div>
 
-          <div style="font-size:0.86rem;font-weight:800;margin:12px 0 6px;">سجل الإنجازات والجلسات (مباشر Live / يدوي Manual)</div>
+          <div class="card-title-row" style="margin:12px 0 6px;">
+            <span style="font-size:0.86rem;font-weight:800;">سجل الإنجازات والجلسات (مباشر Live / يدوي Manual)</span>
+            <button id="clearAchievementsLogBtn" type="button" class="btn btn-sm btn-danger">🗑️ مسح الكل وخصم المرتبط</button>
+          </div>
           <div id="achievementsList" class="log-list"></div>
+
+          <div class="card-title-row" style="margin-top:14px;margin-bottom:6px;">
+            <span style="font-size:0.86rem;font-weight:800;color:var(--warn);">💎 سجل النقاط التي تأتيك (قابل للمسح)</span>
+            <button id="clearMyPointsLogBtn" type="button" class="btn btn-sm btn-danger">🗑️ مسح سجل النقاط</button>
+          </div>
+          <div id="myPointsHistoryList" class="log-list"></div>
+
+          <div class="card-title-row" style="margin-top:14px;margin-bottom:6px;">
+            <span style="font-size:0.86rem;font-weight:800;color:var(--good);">🎓 سجل الإنجازات والمحاضرات المنجزة (قابل للمسح)</span>
+            <button id="clearLecturesAchLogBtn" type="button" class="btn btn-sm btn-danger">🗑️ مسح السجل</button>
+          </div>
+          <div id="lecturesAchievementsList" class="log-list"></div>
 
           <details style="margin-top:12px;">
             <summary style="cursor:pointer;font-weight:800;font-size:0.86rem;color:var(--warn);">🗂️ سجل الأسابيع السابقة (يُحفظ تلقائياً عند التصفير الأسبوعي)</summary>
@@ -614,7 +676,6 @@
         </section>
       </div>
 
-      <!-- Right Column -->
       <div class="col-stack">
         <section class="card">
           <div class="card-title-row">
@@ -622,11 +683,14 @@
             <span id="syncStatusPill" class="pill warn">جاري الاتصال...</span>
           </div>
 
+          <div id="firebaseDiagDetail" class="log-meta" style="margin-bottom:10px;padding:7px 10px;border-radius:10px;background:rgba(6,9,19,0.55);border:1px solid var(--border);display:none;"></div>
+
           <div class="room-bar">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <span style="font-size:0.8rem;color:var(--text-muted);">الغرفة:</span>
               <input id="roomCodeInput" class="input" type="text" maxlength="20" style="width:120px;padding:6px 9px;" aria-label="رمز الغرفة" />
               <button id="joinRoomBtn" type="button" class="btn btn-sm btn-primary">انضمام</button>
+              <button id="reconnectFirebaseBtn" type="button" class="btn btn-sm btn-good" title="إعادة فحص وتثبيت الاتصال بقاعدة البيانات">🔌 إعادة ربط</button>
               <button id="weeklyResetNowBtn" type="button" class="btn btn-sm btn-warn" title="أرشفة الأسبوع الحالي وتصفيره مع الإبقاء على الاستريك">🔄 تصفير أسبوعي الآن</button>
             </div>
             <span id="roomPathNote" class="log-meta">study_rooms/STUDY_ROOM_1</span>
@@ -751,6 +815,7 @@
         measurementId: "G-4Z8GNRSGVP"
       };
 
+      const RTDB_URL = "https://study-8d138-default-rtdb.firebaseio.com";
       const UID_KEY = "mozakra_fixed_uid_v1";
       let myUid = localStorage.getItem(UID_KEY);
       if (!myUid) {
@@ -770,7 +835,6 @@
       let cheerSoundEnabled = localStorage.getItem(CHEER_SOUND_PREF_KEY) !== "false";
       let guideOpen = localStorage.getItem(GUIDE_OPEN_PREF_KEY) === "true";
 
-      // 60 minutes = 50 points (exact proportional formula: round((mins * 50) / 60))
       function calculatePointsForMinutes(mins) {
         const cleanMins = Math.max(0, Number(mins) || 0);
         if (cleanMins <= 0) return 0;
@@ -806,6 +870,8 @@
           sprintWins: 0,
           studyMinutesByDay: {},
           achievements: [],
+          earnedPointsLog: [],
+          lecturesAchievementsLog: [],
           pastWeeks: [],
           spacedReviews: [],
           tasks: [
@@ -877,6 +943,8 @@
             sprintWins: Number(p.sprintWins) || 0,
             studyMinutesByDay: p.studyMinutesByDay && typeof p.studyMinutesByDay === "object" ? p.studyMinutesByDay : {},
             achievements: Array.isArray(p.achievements) ? p.achievements : [],
+            earnedPointsLog: Array.isArray(p.earnedPointsLog) ? p.earnedPointsLog : [],
+            lecturesAchievementsLog: Array.isArray(p.lecturesAchievementsLog) ? p.lecturesAchievementsLog : [],
             pastWeeks: Array.isArray(p.pastWeeks) ? p.pastWeeks : [],
             spacedReviews: Array.isArray(p.spacedReviews) ? p.spacedReviews : [],
             tasks: Array.isArray(p.tasks) ? p.tasks : base.tasks,
@@ -904,6 +972,7 @@
       let dbPointsLogRef = null;
       let dbConnectedRef = null;
       let heartbeatTimer = null;
+      let restPollTimer = null;
       let permissionDeniedShown = false;
 
       let toastTimer = null;
@@ -933,7 +1002,6 @@
         } catch (_) {}
       }
 
-      // Dedicated upbeat cheering fanfare synthesized via Web Audio API
       function playCheerSound(style = "hype") {
         if (!cheerSoundEnabled) return;
         try {
@@ -988,7 +1056,6 @@
         } catch (_) {}
       }
 
-      // Guide Panel Toggle
       const instructionsPanel = document.getElementById("instructionsPanel");
       const toggleGuideBtn = document.getElementById("toggleGuideBtn");
       const hideGuideInsideBtn = document.getElementById("hideGuideInsideBtn");
@@ -1010,9 +1077,25 @@
         syncGuideUI();
       });
 
+      const copyFirebaseRulesBtn = document.getElementById("copyFirebaseRulesBtn");
+      const firebaseRulesCode = document.getElementById("firebaseRulesCode");
+      if (copyFirebaseRulesBtn && firebaseRulesCode) {
+        copyFirebaseRulesBtn.addEventListener("click", () => {
+          const rulesText = firebaseRulesCode.textContent || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(rulesText).then(() => {
+              showToast("تم نسخ قواعد Firebase الصحيحة — الصقها في Rules واضغط Publish");
+            }).catch(() => {
+              showToast("انسخ القواعد يدوياً من المربع ثم اضغط Publish");
+            });
+          } else {
+            showToast("انسخ القواعد يدوياً من المربع ثم اضغط Publish");
+          }
+        });
+      }
+
       syncGuideUI();
 
-      // Cheer Sound Toggle Button
       const cheerSoundToggleBtn = document.getElementById("cheerSoundToggleBtn");
       function syncCheerSoundBtn() {
         cheerSoundToggleBtn.textContent = cheerSoundEnabled ? "🔊 صوت التشجيع: مفعّل" : "🔇 صوت التشجيع: مكتوم";
@@ -1092,7 +1175,7 @@
           delta,
           minutesDelta: minsDelta,
           totalWeekHours: totalWeekHrs,
-          reason: reasonText || "نشاط مذاكرة",
+          reason: String(reasonText || "نشاط مذاكرة").slice(0, 210),
           totalAfter: Number(newTotalPoints) || 0,
           timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
           ts: Date.now()
@@ -1106,6 +1189,19 @@
 
         if (dbPointsLogRef) {
           dbPointsLogRef.push(entry).catch(setFirebaseWriteErrorBadge);
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry)
+          })
+            .then(async (r) => {
+              if (!r.ok) {
+                const bodyTxt = await r.text().catch(() => "");
+                setFirebaseWriteErrorBadge({ status: r.status, message: bodyTxt || r.statusText });
+              }
+            })
+            .catch((err) => setFirebaseWriteErrorBadge(err));
         }
       }
 
@@ -1151,25 +1247,170 @@
         }
       }
 
-      function logAchievement(title, type, ptsEarned, minsEarned, tag = "Live") {
+      function logAchievement(title, type, ptsEarned, minsEarned, tag = "Live", xpEarned = 0, groupId = null) {
         const now = new Date();
         const timeStr = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        const safePts = Number.isFinite(Number(ptsEarned)) ? Number(ptsEarned) : 0;
+        const safeMins = Number.isFinite(Number(minsEarned)) ? Number(minsEarned) : 0;
+        const safeXp = Number.isFinite(Number(xpEarned)) ? Number(xpEarned) : 0;
+        const gId = groupId || ("grp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
         state.achievements.unshift({
           id: "ach_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          title,
-          type,
-          tag,
-          points: Number(ptsEarned) || 0,
-          minutes: Number(minsEarned) || 0,
+          groupId: gId,
+          title: String(title || "إنجاز مذاكرة"),
+          type: type || "session",
+          tag: tag || "Live",
+          points: safePts,
+          minutes: safeMins,
+          xp: safeXp,
           dateISO: todayISO(),
           timeStr
         });
         if (state.achievements.length > 90) state.achievements.length = 90;
+        return gId;
+      }
+
+      function recordEarnedPoints(pointsEarned, reason, sourceType = "session", extra = {}) {
+        const pts = Number.isFinite(Number(pointsEarned)) ? Number(pointsEarned) : 0;
+        if (pts <= 0) return;
+        const now = new Date();
+        if (!Array.isArray(state.earnedPointsLog)) state.earnedPointsLog = [];
+        state.earnedPointsLog.unshift({
+          id: "ep_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          groupId: extra.groupId || null,
+          points: pts,
+          minutes: Number(extra.minutes) || 0,
+          xp: Number(extra.xp) || 0,
+          reason: String(reason || "نقاط مذاكرة مكتسبة"),
+          sourceType,
+          dateISO: extra.dateISO || todayISO(),
+          timeStr: now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+        });
+        if (state.earnedPointsLog.length > 100) state.earnedPointsLog.length = 100;
+      }
+
+      function addPointsSafely(deltaPoints) {
+        const current = Number.isFinite(Number(state.points)) ? Number(state.points) : 0;
+        const delta = Number.isFinite(Number(deltaPoints)) ? Number(deltaPoints) : 0;
+        state.points = Math.max(0, Math.round((current + delta) * 100) / 100);
+        return state.points;
+      }
+
+      function addXpSafely(deltaXp) {
+        const current = Number.isFinite(Number(state.xp)) ? Number(state.xp) : 0;
+        const delta = Number.isFinite(Number(deltaXp)) ? Number(deltaXp) : 0;
+        state.xp = Math.max(0, Math.round(current + delta));
+        return state.xp;
+      }
+
+      function deductStudyMinutesSafely(minsToRemove, dateISO = todayISO(), wasMorning = null) {
+        const cleanMins = Math.max(0, Math.round(Number(minsToRemove) || 0));
+        if (cleanMins <= 0) return;
+        if (state.studyMinutesByDay && typeof state.studyMinutesByDay === "object") {
+          if (state.studyMinutesByDay[dateISO] != null) {
+            const nextVal = Math.max(0, (Number(state.studyMinutesByDay[dateISO]) || 0) - cleanMins);
+            if (nextVal === 0) delete state.studyMinutesByDay[dateISO];
+            else state.studyMinutesByDay[dateISO] = nextVal;
+          } else {
+            let remaining = cleanMins;
+            const days = Object.keys(state.studyMinutesByDay).sort().reverse();
+            for (const d of days) {
+              if (remaining <= 0) break;
+              const avail = Number(state.studyMinutesByDay[d]) || 0;
+              const take = Math.min(avail, remaining);
+              const left = avail - take;
+              if (left === 0) delete state.studyMinutesByDay[d];
+              else state.studyMinutesByDay[d] = left;
+              remaining -= take;
+            }
+          }
+        }
+        if (wasMorning === true) {
+          state.morningMinutes = Math.max(0, (Number(state.morningMinutes) || 0) - cleanMins);
+        } else if (wasMorning === false) {
+          state.nightMinutes = Math.max(0, (Number(state.nightMinutes) || 0) - cleanMins);
+        } else {
+          const m = Number(state.morningMinutes) || 0;
+          const n = Number(state.nightMinutes) || 0;
+          if (m >= cleanMins) state.morningMinutes = m - cleanMins;
+          else if (n >= cleanMins) state.nightMinutes = n - cleanMins;
+          else {
+            const rem = cleanMins - m;
+            state.morningMinutes = 0;
+            state.nightMinutes = Math.max(0, n - rem);
+          }
+        }
+      }
+
+      function recordLectureOrAchievement(title, category = "achievement", extraMeta = "", extra = {}) {
+        if (!title) return;
+        const now = new Date();
+        if (!Array.isArray(state.lecturesAchievementsLog)) state.lecturesAchievementsLog = [];
+        state.lecturesAchievementsLog.unshift({
+          id: "la_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          groupId: extra.groupId || null,
+          title,
+          category,
+          extraMeta,
+          points: Number(extra.points) || 0,
+          minutes: Number(extra.minutes) || 0,
+          xp: Number(extra.xp) || 0,
+          dateISO: extra.dateISO || todayISO(),
+          timeStr: now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+        });
+        if (state.lecturesAchievementsLog.length > 100) state.lecturesAchievementsLog.length = 100;
+      }
+
+      function removeAchievementWithAllEffects(criteria) {
+        const targetGroupId = criteria.groupId || null;
+        const achItem = (state.achievements || []).find(
+          (a) => (criteria.achId && a.id === criteria.achId) || (targetGroupId && a.groupId === targetGroupId)
+        );
+        const ptsItem = (state.earnedPointsLog || []).find(
+          (p) => (criteria.ptsId && p.id === criteria.ptsId) || (targetGroupId && p.groupId === targetGroupId)
+        );
+        const lecAchItem = (state.lecturesAchievementsLog || []).find(
+          (l) => (criteria.lecAchId && l.id === criteria.lecAchId) || (targetGroupId && l.groupId === targetGroupId)
+        );
+
+        const resolvedGroupId = targetGroupId || achItem?.groupId || ptsItem?.groupId || lecAchItem?.groupId || null;
+
+        const rawText = `${achItem?.title || ""} ${ptsItem?.reason || ""} ${lecAchItem?.title || ""} ${lecAchItem?.extraMeta || ""}`;
+        const parsedPtsMatch = rawText.match(/\+(\d+(?:\.\d+)?)\s*نقطة/);
+        const parsedMinsMatch = rawText.match(/(\d+)\s*دقيقة/);
+
+        const ptsToRemove = Number(achItem?.points ?? ptsItem?.points ?? lecAchItem?.points ?? (parsedPtsMatch ? parsedPtsMatch[1] : 0)) || 0;
+        const minsToRemove = Number(achItem?.minutes ?? ptsItem?.minutes ?? lecAchItem?.minutes ?? (parsedMinsMatch ? parsedMinsMatch[1] : 0)) || 0;
+        const xpToRemove = Number(achItem?.xp ?? ptsItem?.xp ?? lecAchItem?.xp ?? (minsToRemove > 0 ? (Math.round((minsToRemove / 60) * 100) || 15) : ptsToRemove)) || 0;
+        const dateISO = achItem?.dateISO || ptsItem?.dateISO || lecAchItem?.dateISO || todayISO();
+        const label = achItem?.title || ptsItem?.reason || lecAchItem?.title || "إنجاز محذوف";
+
+        if (resolvedGroupId) {
+          state.achievements = (state.achievements || []).filter((a) => a.groupId !== resolvedGroupId);
+          state.earnedPointsLog = (state.earnedPointsLog || []).filter((p) => p.groupId !== resolvedGroupId);
+          state.lecturesAchievementsLog = (state.lecturesAchievementsLog || []).filter((l) => l.groupId !== resolvedGroupId);
+        }
+        if (criteria.achId) state.achievements = (state.achievements || []).filter((a) => a.id !== criteria.achId);
+        if (criteria.ptsId) state.earnedPointsLog = (state.earnedPointsLog || []).filter((p) => p.id !== criteria.ptsId);
+        if (criteria.lecAchId) state.lecturesAchievementsLog = (state.lecturesAchievementsLog || []).filter((l) => l.id !== criteria.lecAchId);
+
+        if (ptsToRemove > 0) addPointsSafely(-ptsToRemove);
+        if (minsToRemove > 0) deductStudyMinutesSafely(minsToRemove, dateISO);
+        if (xpToRemove > 0) addXpSafely(-xpToRemove);
+
+        if (ptsToRemove > 0 || minsToRemove > 0) {
+          publishPointsChange(-ptsToRemove, `حذف إنجاز: ${label}`, state.points, -minsToRemove);
+        }
+
+        return { ptsToRemove, minsToRemove, xpToRemove };
       }
 
       function addStudyMinutes(mins, label, opts = {}) {
         const cleanMins = Math.max(1, Math.round(Number(mins) || 0));
         const dKey = todayISO();
+        if (!state.studyMinutesByDay || typeof state.studyMinutesByDay !== "object") {
+          state.studyMinutesByDay = {};
+        }
         state.studyMinutesByDay[dKey] = (Number(state.studyMinutesByDay[dKey]) || 0) + cleanMins;
 
         const hr = new Date().getHours();
@@ -1180,13 +1421,23 @@
         }
 
         updateStreakOnActivity();
-        const pts = opts.customPoints != null ? Number(opts.customPoints) : calculatePointsForMinutes(cleanMins);
+        const pts = opts.customPoints != null && Number.isFinite(Number(opts.customPoints))
+          ? Number(opts.customPoints)
+          : calculatePointsForMinutes(cleanMins);
         const xpEarned = Math.round((cleanMins / 60) * 100) || 15;
-        state.points += pts;
-        state.xp += xpEarned;
+        addPointsSafely(pts);
+        addXpSafely(xpEarned);
 
         const titleLabel = label || `جلسة مذاكرة (${cleanMins} دقيقة)`;
-        logAchievement(titleLabel, opts.type || "session", pts, cleanMins, opts.tag || "Live");
+        const groupId = logAchievement(titleLabel, opts.type || "session", pts, cleanMins, opts.tag || "Live", xpEarned);
+        recordEarnedPoints(pts, titleLabel, "session", { groupId, minutes: cleanMins, xp: xpEarned, dateISO: dKey });
+        recordLectureOrAchievement(`${titleLabel} (+${pts} نقطة)`, "achievement", `${cleanMins} دقيقة`, {
+          groupId,
+          points: pts,
+          minutes: cleanMins,
+          xp: xpEarned,
+          dateISO: dKey
+        });
         publishPointsChange(pts, titleLabel, state.points, cleanMins);
         saveAndSync();
       }
@@ -1237,19 +1488,19 @@
       function buildMemberRecord() {
         const lvl = getLevelInfo(state.xp);
         return {
-          uid: myUid,
-          name: state.profile.name,
-          color: state.profile.color,
-          liveStatus: state.profile.liveStatus,
-          currentTopic: state.profile.currentTopic,
+          uid: String(myUid || ""),
+          name: String(state.profile?.name || "طالب مجتهد").trim() || "طالب مجتهد",
+          color: String(state.profile?.color || "#38bdf8"),
+          liveStatus: ["studying", "break", "offline"].includes(state.profile?.liveStatus) ? state.profile.liveStatus : "studying",
+          currentTopic: String(state.profile?.currentTopic || ""),
           levelTitle: `مستوى ${lvl.level} • ${lvl.title}`,
           streakDays: Number(state.streakDays) || 0,
-          todayMinutes: getTodayMinutes(state),
+          todayMinutes: Number(getTodayMinutes(state)) || 0,
           points: Number(state.points) || 0,
-          weeklyMinutes: getWeeklyMinutes(state),
-          weeklyHours: Number((getWeeklyMinutes(state) / 60).toFixed(2)),
-          weeklyTasks: getWeeklyTasksCompletedCount(state),
-          weeklyAchievements: getWeeklyAchievementsCount(state),
+          weeklyMinutes: Number(getWeeklyMinutes(state)) || 0,
+          weeklyHours: Number((getWeeklyMinutes(state) / 60).toFixed(2)) || 0,
+          weeklyTasks: Number(getWeeklyTasksCompletedCount(state)) || 0,
+          weeklyAchievements: Number(getWeeklyAchievementsCount(state)) || 0,
           sprintWins: Number(state.sprintWins) || 0,
           updatedAt: Date.now()
         };
@@ -1291,7 +1542,7 @@
           id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
           uid: myUid,
           name: state.profile.name,
-          text,
+          text: String(text || "").slice(0, 210),
           kind,
           timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
           ts: Date.now()
@@ -1300,25 +1551,215 @@
         renderRoomFeed();
         if (dbFeedRef) {
           dbFeedRef.push(entry).catch(setFirebaseWriteErrorBadge);
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/feed`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry)
+          })
+            .then(async (r) => {
+              if (!r.ok) {
+                const bodyTxt = await r.text().catch(() => "");
+                setFirebaseWriteErrorBadge({ status: r.status, message: bodyTxt || r.statusText });
+              }
+            })
+            .catch((err) => setFirebaseWriteErrorBadge(err));
         }
+      }
+
+      function updateDiagBox(detailMsg, isError = false) {
+        const box = document.getElementById("firebaseDiagDetail");
+        if (!box) return;
+        if (!detailMsg) {
+          box.style.display = "none";
+          box.textContent = "";
+          return;
+        }
+        box.style.display = "block";
+        box.style.borderColor = isError ? "rgba(251, 113, 133, 0.45)" : "rgba(52, 211, 153, 0.35)";
+        box.style.color = isError ? "#fda4af" : "var(--text-muted)";
+        box.textContent = detailMsg;
       }
 
       function setFirebaseWriteErrorBadge(err) {
         const pill = document.getElementById("syncStatusPill");
         if (!pill) return;
-        if (err && err.code === "PERMISSION_DENIED") {
+        const code = err && err.code ? String(err.code).toLowerCase() : "";
+        const msg = err && err.message ? String(err.message) : "";
+        const lowerMsg = msg.toLowerCase();
+        const statusCode = err && err.status ? Number(err.status) : 0;
+
+        if (
+          code.includes("permission") ||
+          lowerMsg.includes("permission_denied") ||
+          lowerMsg.includes("permission denied") ||
+          statusCode === 401 ||
+          statusCode === 403
+        ) {
           pill.className = "pill danger";
-          pill.textContent = "مرفوض من قواعد Firebase";
+          pill.textContent = "مرفوض من قواعد Firebase (PERMISSION_DENIED)";
+          updateDiagBox(
+            `سبب الرفض: Firebase رفض الوصول للمسار study_rooms/${currentRoom}. تأكد أنك في مشروع study-8d138 داخل Realtime Database > Rules وضغطت Publish على القواعد الصحيحة. التفاصيل: ${msg || "Permission denied"}`,
+            true
+          );
           if (!permissionDeniedShown) {
             permissionDeniedShown = true;
-            showToast("قواعد Firebase تمنع الكتابة — راجع قواعد قاعدة البيانات وانسخ القواعد ثم اضغط Publish");
+            showToast("مرفوض من Firebase — راجع رسالة التشخيص أو انسخ القواعد واضغط Publish");
+          }
+        } else if (err) {
+          pill.className = "pill danger";
+          pill.textContent = `خطأ Firebase: ${code || statusCode || "فشل الاتصال"}`;
+          updateDiagBox(`تفاصيل الخطأ من Firebase: ${msg || code || statusCode}`, true);
+        }
+      }
+
+      function clearFirebaseErrorBadge() {
+        permissionDeniedShown = false;
+        const pill = document.getElementById("syncStatusPill");
+        if (pill) {
+          pill.className = "pill ok";
+          pill.textContent = `مرتبط بـ Firebase • ${currentRoom}`;
+        }
+        updateDiagBox(`متصل بقاعدة البيانات ${RTDB_URL} على المسار study_rooms/${currentRoom}`, false);
+      }
+
+      function buildRestUrl(path) {
+        const cleanPath = String(path || "").replace(/^\/+/, "");
+        return `${RTDB_URL}/${cleanPath}.json`;
+      }
+
+      async function pullRoomSnapshotViaRest() {
+        const pill = document.getElementById("syncStatusPill");
+        try {
+          const resp = await fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}`), {
+            cache: "no-store"
+          });
+          if (resp.status === 401 || resp.status === 403) {
+            const errBody = await resp.text().catch(() => "");
+            setFirebaseWriteErrorBadge({ status: resp.status, code: "PERMISSION_DENIED", message: errBody || "Permission denied" });
+            return false;
+          }
+          if (!resp.ok) {
+            const errBody = await resp.text().catch(() => "");
+            setFirebaseWriteErrorBadge({ status: resp.status, message: errBody || resp.statusText });
+            return false;
+          }
+
+          const roomData = await resp.json();
+          if (roomData && typeof roomData === "object") {
+            if (roomData.members && typeof roomData.members === "object") {
+              const nextMap = {};
+              for (const [k, item] of Object.entries(roomData.members)) {
+                if (item && typeof item === "object") {
+                  const id = String(item.uid || k);
+                  nextMap[id] = { ...item, uid: id };
+                }
+              }
+              nextMap[myUid] = buildMemberRecord();
+              remoteMembers = nextMap;
+              try {
+                localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(nextMap));
+              } catch (_) {}
+              renderLeaderboardAndHonor();
+            }
+
+            if (roomData.active_sprint !== undefined) {
+              activeSprint = roomData.active_sprint || null;
+              renderSprintBanner();
+            }
+
+            if (roomData.feed && typeof roomData.feed === "object") {
+              const feedArr = Object.values(roomData.feed).filter((x) => x && x.text);
+              feedArr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+              roomFeedItems = feedArr.slice(0, 20);
+              renderRoomFeed();
+            }
+
+            if (roomData.points_log && typeof roomData.points_log === "object") {
+              const ptsArr = Object.values(roomData.points_log).filter((x) => x && typeof x.delta === "number");
+              ptsArr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+              roomPointsLogs = ptsArr.slice(0, 40);
+              try {
+                localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+              } catch (_) {}
+              renderRoomPointsLog();
+            }
+          }
+
+          if (pill && !pill.textContent.includes("PERMISSION_DENIED") && !pill.textContent.startsWith("خطأ")) {
+            clearFirebaseErrorBadge();
+          }
+          return true;
+        } catch (err) {
+          setFirebaseWriteErrorBadge({ message: err?.message || "تعذر الوصول إلى Firebase Realtime Database" });
+          return false;
+        }
+      }
+
+      async function syncViaRestFallback() {
+        const payload = buildMemberRecord();
+        if (!payload.uid) return false;
+        try {
+          const putResp = await fetch(
+            buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(myUid)}`),
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            }
+          );
+          if (putResp.status === 401 || putResp.status === 403) {
+            const errBody = await putResp.text().catch(() => "");
+            setFirebaseWriteErrorBadge({ status: putResp.status, code: "PERMISSION_DENIED", message: errBody || "Permission denied" });
+            return false;
+          }
+          if (!putResp.ok) {
+            const errBody = await putResp.text().catch(() => "");
+            setFirebaseWriteErrorBadge({ status: putResp.status, message: errBody || putResp.statusText });
+            return false;
+          }
+          return await pullRoomSnapshotViaRest();
+        } catch (err) {
+          setFirebaseWriteErrorBadge({ message: err?.message || "فشل المزامنة عبر REST" });
+          return false;
+        }
+      }
+
+      function getOrInitDatabase() {
+        if (!window.firebase || typeof window.firebase.database !== "function") {
+          return null;
+        }
+        try {
+          if (!firebase.apps || firebase.apps.length === 0) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          return firebase.database(RTDB_URL);
+        } catch (_) {
+          try {
+            return firebase.database();
+          } catch (innerErr) {
+            setFirebaseWriteErrorBadge(innerErr);
+            return null;
           }
         }
       }
 
       function writeMyMemberToFirebase() {
-        if (!dbMembersRef || typeof dbMembersRef.child !== "function") return;
-        dbMembersRef.child(myUid).set(buildMemberRecord()).catch(setFirebaseWriteErrorBadge);
+        const payload = buildMemberRecord();
+        if (dbMembersRef && typeof dbMembersRef.child === "function") {
+          dbMembersRef
+            .child(myUid)
+            .set(payload)
+            .then(() => {
+              clearFirebaseErrorBadge();
+            })
+            .catch((err) => {
+              setFirebaseWriteErrorBadge(err);
+              syncViaRestFallback();
+            });
+        } else {
+          syncViaRestFallback();
+        }
       }
 
       function saveAndSync() {
@@ -1331,8 +1772,6 @@
         renderAll();
         writeMyMemberToFirebase();
       }
-
-      let lastSeenFeedTs = Date.now();
 
       function initFirebaseRoom(roomCode) {
         currentRoom = roomCode;
@@ -1370,143 +1809,127 @@
           clearInterval(heartbeatTimer);
           heartbeatTimer = null;
         }
+        if (restPollTimer) {
+          clearInterval(restPollTimer);
+          restPollTimer = null;
+        }
         dbMembersRef = null;
         dbSprintRef = null;
         dbFeedRef = null;
         dbPointsLogRef = null;
 
         const pill = document.getElementById("syncStatusPill");
-        if (!window.firebase || typeof window.firebase.database !== "function" || !FIREBASE_CONFIG.databaseURL) {
+        if (pill) {
           pill.className = "pill warn";
-          pill.textContent = "وضع محلي";
-          return;
+          pill.textContent = `جاري ربط الغرفة • ${currentRoom}`;
         }
 
-        try {
-          if (!firebase.apps || !firebase.apps.length) {
-            firebase.initializeApp(FIREBASE_CONFIG);
-          }
-          const db = firebase.database();
-          dbRoomRef = db.ref(`study_rooms/${currentRoom}`);
-          dbMembersRef = dbRoomRef.child("members");
-          dbSprintRef = dbRoomRef.child("active_sprint");
-          dbFeedRef = dbRoomRef.child("feed");
-          dbPointsLogRef = dbRoomRef.child("points_log");
+        const db = getOrInitDatabase();
+        if (db) {
+          try {
+            dbRoomRef = db.ref(`study_rooms/${currentRoom}`);
+            dbMembersRef = dbRoomRef.child("members");
+            dbSprintRef = dbRoomRef.child("active_sprint");
+            dbFeedRef = dbRoomRef.child("feed");
+            dbPointsLogRef = dbRoomRef.child("points_log");
 
-          pill.className = "pill warn";
-          pill.textContent = `جاري الاتصال • ${currentRoom}`;
-
-          dbConnectedRef = db.ref(".info/connected");
-          dbConnectedRef.on(
-            "value",
-            (connSnap) => {
-              const connected = !!connSnap.val();
-              if (connected) {
-                if (pill.textContent !== "مرفوض من قواعد Firebase") {
-                  pill.className = "pill ok";
-                  pill.textContent = `متصل لحظياً • ${currentRoom}`;
+            dbConnectedRef = db.ref(".info/connected");
+            dbConnectedRef.on(
+              "value",
+              (connSnap) => {
+                if (connSnap.val() === true) {
+                  writeMyMemberToFirebase();
                 }
-                writeMyMemberToFirebase();
-              } else if (pill.textContent !== "مرفوض من قواعد Firebase") {
-                pill.className = "pill warn";
-                pill.textContent = `إعادة الاتصال • ${currentRoom}`;
-              }
-            },
-            () => {
-              pill.className = "pill warn";
-              pill.textContent = "مزامنة محلية نشطة";
-            }
-          );
+              },
+              () => {}
+            );
 
-          heartbeatTimer = setInterval(() => {
-            writeMyMemberToFirebase();
-          }, 25000);
-
-          writeMyMemberToFirebase();
-
-          dbMembersRef.on(
-            "value",
-            (snap) => {
-              const val = snap.val();
-              const nextMap = {};
-              if (val && typeof val === "object") {
-                for (const [k, item] of Object.entries(val)) {
-                  if (item && typeof item === "object") {
-                    const id = item.uid || k;
-                    nextMap[id] = { ...item, uid: id };
+            dbMembersRef.on(
+              "value",
+              (snap) => {
+                clearFirebaseErrorBadge();
+                const val = snap.val();
+                const nextMap = {};
+                if (val && typeof val === "object") {
+                  for (const [k, item] of Object.entries(val)) {
+                    if (item && typeof item === "object") {
+                      const id = String(item.uid || k);
+                      nextMap[id] = { ...item, uid: id };
+                    }
                   }
                 }
-              }
-              nextMap[myUid] = buildMemberRecord();
-              remoteMembers = nextMap;
-              renderLeaderboardAndHonor();
-            },
-            (err) => {
-              if (err && err.code === "PERMISSION_DENIED") {
+                nextMap[myUid] = buildMemberRecord();
+                remoteMembers = nextMap;
+                try {
+                  localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(nextMap));
+                } catch (_) {}
+                renderLeaderboardAndHonor();
+              },
+              (err) => {
                 setFirebaseWriteErrorBadge(err);
-              } else {
-                pill.className = "pill warn";
-                pill.textContent = "مزامنة محلية نشطة";
               }
-            }
-          );
+            );
 
-          dbSprintRef.on(
-            "value",
-            (snap) => {
-              activeSprint = snap.val() || null;
-              renderSprintBanner();
-            },
-            (err) => setFirebaseWriteErrorBadge(err)
-          );
+            dbSprintRef.on(
+              "value",
+              (snap) => {
+                activeSprint = snap.val() || null;
+                renderSprintBanner();
+              },
+              (err) => setFirebaseWriteErrorBadge(err)
+            );
 
-          dbFeedRef.limitToLast(20).on(
-            "value",
-            (snap) => {
-              const val = snap.val();
-              const arr = [];
-              if (val && typeof val === "object") {
-                for (const item of Object.values(val)) {
-                  if (item && item.text) arr.push(item);
+            dbFeedRef.limitToLast(20).on(
+              "value",
+              (snap) => {
+                const val = snap.val();
+                const arr = [];
+                if (val && typeof val === "object") {
+                  for (const item of Object.values(val)) {
+                    if (item && item.text) arr.push(item);
+                  }
                 }
-              }
-              arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-              const newest = arr[0];
-              if (newest && newest.uid !== myUid && (newest.ts || 0) > lastSeenFeedTs) {
-                lastSeenFeedTs = newest.ts || Date.now();
-                if (newest.kind === "nudge" || newest.kind === "reaction") {
-                  playCheerSound("nudge");
-                }
-              }
-              roomFeedItems = arr.slice(0, 20);
-              renderRoomFeed();
-            },
-            (err) => setFirebaseWriteErrorBadge(err)
-          );
+                arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                roomFeedItems = arr.slice(0, 20);
+                renderRoomFeed();
+              },
+              (err) => setFirebaseWriteErrorBadge(err)
+            );
 
-          dbPointsLogRef.limitToLast(40).on(
-            "value",
-            (snap) => {
-              const val = snap.val();
-              const arr = [];
-              if (val && typeof val === "object") {
-                for (const item of Object.values(val)) {
-                  if (item && typeof item.delta === "number") arr.push(item);
+            dbPointsLogRef.limitToLast(40).on(
+              "value",
+              (snap) => {
+                const val = snap.val();
+                const arr = [];
+                if (val && typeof val === "object") {
+                  for (const item of Object.values(val)) {
+                    if (item && typeof item.delta === "number") arr.push(item);
+                  }
                 }
-              }
-              arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-              roomPointsLogs = arr.slice(0, 40);
-              try {
-                localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
-              } catch (_) {}
-              renderRoomPointsLog();
-            },
-            (err) => setFirebaseWriteErrorBadge(err)
-          );
-        } catch (_) {
-          pill.className = "pill warn";
-          pill.textContent = "مزامنة محلية نشطة";
+                arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                roomPointsLogs = arr.slice(0, 40);
+                try {
+                  localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+                } catch (_) {}
+                renderRoomPointsLog();
+              },
+              (err) => setFirebaseWriteErrorBadge(err)
+            );
+          } catch (err) {
+            setFirebaseWriteErrorBadge(err);
+          }
         }
+
+        writeMyMemberToFirebase();
+        pullRoomSnapshotViaRest();
+
+        heartbeatTimer = setInterval(() => {
+          writeMyMemberToFirebase();
+        }, 20000);
+
+        restPollTimer = setInterval(() => {
+          pullRoomSnapshotViaRest();
+        }, 5000);
       }
 
       function updateClock() {
@@ -1597,6 +2020,7 @@
       const flipMinsCard = document.getElementById("flipMinsCard");
       const flipSecsCard = document.getElementById("flipSecsCard");
       const startPauseBtn = document.getElementById("startPauseBtn");
+      const finishNowBtn = document.getElementById("finishNowBtn");
       const finishOpenBtn = document.getElementById("finishOpenBtn");
       const timerStatusPill = document.getElementById("timerStatusPill");
 
@@ -1753,6 +2177,39 @@
         showToast(`تم حفظ الجلسة المفتوحة (${mins} دقيقة • +${pts} نقطة)`);
       });
 
+      finishNowBtn.addEventListener("click", () => {
+        failActiveSprintIfNeeded("إنهاء الجلسة فوراً أسقط التحدي الجماعي!");
+        clearInterval(timerId);
+        isRunning = false;
+        startPauseBtn.textContent = "تشغيل";
+
+        let elapsedMins = 0;
+        if (openSessionMode) {
+          elapsedMins = Math.max(1, Math.round(openElapsedSecs / 60));
+          openElapsedSecs = 0;
+          renderTimerDisplay(true);
+        } else {
+          const totalSecs = timerMinutes * 60;
+          const spentSecs = Math.max(0, totalSecs - secondsLeft);
+          elapsedMins = spentSecs > 0 ? Math.max(1, Math.round(spentSecs / 60)) : timerMinutes;
+          secondsLeft = timerMinutes * 60;
+          renderTimerDisplay(true);
+        }
+
+        const earnedPts = calculatePointsForMinutes(elapsedMins);
+        timerStatusPill.className = "pill ok";
+        timerStatusPill.textContent = `تم التحويل (+${earnedPts} نقطة)`;
+
+        addStudyMinutes(elapsedMins, `إنهاء فوري للجلسة (${elapsedMins} دقيقة)`, {
+          type: "session",
+          tag: "Live",
+          customPoints: earnedPts
+        });
+        if (state.profile.currentTopic) scheduleSpacedReview(state.profile.currentTopic, "جلسة منتهية");
+        playCheerSound("focus");
+        showToast(`تم إنهاء الجلسة وتحويل ${elapsedMins} دقيقة إلى +${earnedPts} نقطة تلقائياً`);
+      });
+
       document.getElementById("resetTimerBtn").addEventListener("click", () => {
         failActiveSprintIfNeeded("إعادة ضبط المؤقت أسقط التحدي الجماعي!");
         if (openSessionMode) {
@@ -1819,19 +2276,31 @@
         state.studyMinutesByDay[dateVal] = (Number(state.studyMinutesByDay[dateVal]) || 0) + cleanMins;
         updateStreakOnActivity();
         const pts = calculatePointsForMinutes(cleanMins);
-        state.points += pts;
-        state.xp += Math.round((cleanMins / 60) * 100) || 10;
+        const xpEarned = Math.round((cleanMins / 60) * 100) || 10;
+        addPointsSafely(pts);
+        addXpSafely(xpEarned);
 
         const reasonStr = `جلسة يدوية (${dateVal}): ${subj} — ${cleanMins} دقيقة`;
+        const groupId = "grp_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
         state.achievements.unshift({
           id: "man_" + Date.now(),
+          groupId,
           title: reasonStr,
           type: "manual",
           tag: "Manual",
           points: pts,
           minutes: cleanMins,
+          xp: xpEarned,
           dateISO: dateVal,
           timeStr: "أثر رجعي"
+        });
+        recordEarnedPoints(pts, reasonStr, "manual", { groupId, minutes: cleanMins, xp: xpEarned, dateISO: dateVal });
+        recordLectureOrAchievement(`${reasonStr} (+${pts} نقطة)`, "achievement", dateVal, {
+          groupId,
+          points: pts,
+          minutes: cleanMins,
+          xp: xpEarned,
+          dateISO: dateVal
         });
         publishPointsChange(pts, reasonStr, state.points, cleanMins);
         scheduleSpacedReview(subj, "جلسة يدوية");
@@ -1840,6 +2309,58 @@
         playCheerSound("focus");
         saveAndSync();
         showToast(`تم حفظ الجلسة اليدوية (+${pts} نقطة) ونشرها في الغرفة`);
+      });
+
+      document.querySelectorAll(".quick-add-mins-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mins = parseInt(btn.dataset.addMins, 10) || 0;
+          if (mins <= 0) return;
+          const hrsText = mins >= 60 ? `${(mins / 60).toFixed(mins % 60 === 0 ? 0 : 1)} ساعة` : `${mins} دقيقة`;
+          const pts = calculatePointsForMinutes(mins);
+          addStudyMinutes(mins, `إضافة وقت منسي (${hrsText})`, {
+            type: "manual",
+            tag: "Manual",
+            customPoints: pts
+          });
+          playCheerSound("focus");
+          showToast(`تمت إضافة ${hrsText} إلى ساعاتك (+${pts} نقطة)`);
+        });
+      });
+
+      document.getElementById("quickAddHoursForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const hrsVal = Math.max(0, parseInt(document.getElementById("forgottenHoursInput").value, 10) || 0);
+        const minsVal = Math.max(0, parseInt(document.getElementById("forgottenMinsInput").value, 10) || 0);
+        const noteVal = document.getElementById("forgottenNoteInput").value.trim();
+        const totalMins = Math.min(1440, hrsVal * 60 + minsVal);
+
+        if (totalMins <= 0) {
+          showToast("أدخل عدد الساعات أو الدقائق أولاً");
+          return;
+        }
+
+        const durationLabel = hrsVal > 0 && minsVal > 0
+          ? `${hrsVal} ساعة و ${minsVal} دقيقة`
+          : hrsVal > 0
+            ? `${hrsVal} ساعة`
+            : `${minsVal} دقيقة`;
+        const titleLabel = noteVal
+          ? `وقت منسي (${durationLabel}) — ${noteVal}`
+          : `وقت منسي (${durationLabel})`;
+        const pts = calculatePointsForMinutes(totalMins);
+
+        addStudyMinutes(totalMins, titleLabel, {
+          type: "manual",
+          tag: "Manual",
+          customPoints: pts
+        });
+        if (noteVal) scheduleSpacedReview(noteVal, "وقت مضاف");
+
+        document.getElementById("forgottenHoursInput").value = "";
+        document.getElementById("forgottenMinsInput").value = "";
+        document.getElementById("forgottenNoteInput").value = "";
+        playCheerSound("focus");
+        showToast(`تمت إضافة ${durationLabel} إلى ساعاتك (+${pts} نقطة)`);
       });
 
       let audioCtx = null;
@@ -2001,11 +2522,84 @@
                     </div>
                     <div class="log-meta">${escapeHtml(a.dateISO || todayISO())} • ${escapeHtml(a.timeStr || "")}</div>
                   </div>
-                  <span class="pill ok">+${Number(a.points) || 0} ن</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="pill ok">+${Number(a.points) || 0} ن</span>
+                    <button type="button" class="btn btn-sm btn-danger" data-del-ach-id="${escapeHtml(a.id)}" aria-label="حذف الإنجاز">✕</button>
+                  </div>
                 </div>
               `;
             })
             .join("");
+
+          achListEl.querySelectorAll("[data-del-ach-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const res = removeAchievementWithAllEffects({ achId: btn.dataset.delAchId });
+              saveAndSync();
+              showToast(`تم حذف الإنجاز وخصم ${res.ptsToRemove} نقطة و${res.minsToRemove} دقيقة و${res.xpToRemove} XP`);
+            });
+          });
+        }
+
+        const myPtsEl = document.getElementById("myPointsHistoryList");
+        const ptsEntries = Array.isArray(state.earnedPointsLog) ? state.earnedPointsLog : [];
+        if (!ptsEntries.length) {
+          myPtsEl.innerHTML = `<div class="log-meta">لا توجد نقاط مسجلة في سجل النقاط حالياً.</div>`;
+        } else {
+          myPtsEl.innerHTML = ptsEntries
+            .map((entry) => `
+              <div class="log-item">
+                <div>
+                  <div style="font-weight:700;">${escapeHtml(entry.reason || "نقاط مكتسبة")}</div>
+                  <div class="log-meta">${escapeHtml(entry.dateISO || todayISO())} • ${escapeHtml(entry.timeStr || "")}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="pill gold">+${Number(entry.points) || 0} ن</span>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-pts-log="${escapeHtml(entry.id)}" aria-label="حذف سجل النقاط">✕</button>
+                </div>
+              </div>
+            `)
+            .join("");
+
+          myPtsEl.querySelectorAll("[data-del-pts-log]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const res = removeAchievementWithAllEffects({ ptsId: btn.dataset.delPtsLog });
+              saveAndSync();
+              showToast(`تم الحذف وخصم ${res.ptsToRemove} نقطة و${res.minsToRemove} دقيقة و${res.xpToRemove} XP`);
+            });
+          });
+        }
+
+        const lecAchEl = document.getElementById("lecturesAchievementsList");
+        const lecAchEntries = Array.isArray(state.lecturesAchievementsLog) ? state.lecturesAchievementsLog : [];
+        if (!lecAchEntries.length) {
+          lecAchEl.innerHTML = `<div class="log-meta">لا توجد محاضرات أو إنجازات مسجلة في هذا السجل حالياً.</div>`;
+        } else {
+          lecAchEl.innerHTML = lecAchEntries
+            .map((item) => {
+              const badgeText = item.category === "lecture" ? "محاضرة" : "إنجاز";
+              const badgeCls = item.category === "lecture" ? "ok" : "";
+              return `
+                <div class="log-item">
+                  <div>
+                    <div style="font-weight:700;">
+                      ${escapeHtml(item.title || "")}
+                      <span class="pill ${badgeCls}" style="margin-right:4px;">${badgeText}</span>
+                    </div>
+                    <div class="log-meta">${escapeHtml(item.extraMeta || "")}${item.extraMeta ? " • " : ""}${escapeHtml(item.dateISO || todayISO())} • ${escapeHtml(item.timeStr || "")}</div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-danger" data-del-lec-ach="${escapeHtml(item.id)}" aria-label="حذف الإنجاز أو المحاضرة">✕</button>
+                </div>
+              `;
+            })
+            .join("");
+
+          lecAchEl.querySelectorAll("[data-del-lec-ach]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const res = removeAchievementWithAllEffects({ lecAchId: btn.dataset.delLecAch });
+              saveAndSync();
+              showToast(`تم حذف الإنجاز وخصم ${res.ptsToRemove} نقطة و${res.minsToRemove} دقيقة و${res.xpToRemove} XP`);
+            });
+          });
         }
 
         const pastEl = document.getElementById("pastWeeksList");
@@ -2053,6 +2647,51 @@
         performWeeklyReset(false);
       });
 
+      document.getElementById("clearAchievementsLogBtn").addEventListener("click", () => {
+        const ids = (state.achievements || []).map((a) => a.id);
+        let totalPts = 0;
+        let totalMins = 0;
+        let totalXp = 0;
+        ids.forEach((id) => {
+          const r = removeAchievementWithAllEffects({ achId: id });
+          totalPts += r.ptsToRemove;
+          totalMins += r.minsToRemove;
+          totalXp += r.xpToRemove;
+        });
+        saveAndSync();
+        showToast(`تم مسح سجل الإنجازات وخصم ${totalPts} نقطة و${totalMins} دقيقة و${totalXp} XP`);
+      });
+
+      document.getElementById("clearMyPointsLogBtn").addEventListener("click", () => {
+        const ids = (state.earnedPointsLog || []).map((p) => p.id);
+        let totalPts = 0;
+        let totalMins = 0;
+        let totalXp = 0;
+        ids.forEach((id) => {
+          const r = removeAchievementWithAllEffects({ ptsId: id });
+          totalPts += r.ptsToRemove;
+          totalMins += r.minsToRemove;
+          totalXp += r.xpToRemove;
+        });
+        saveAndSync();
+        showToast(`تم مسح سجل النقاط وخصم ${totalPts} نقطة و${totalMins} دقيقة و${totalXp} XP`);
+      });
+
+      document.getElementById("clearLecturesAchLogBtn").addEventListener("click", () => {
+        const ids = (state.lecturesAchievementsLog || []).map((l) => l.id);
+        let totalPts = 0;
+        let totalMins = 0;
+        let totalXp = 0;
+        ids.forEach((id) => {
+          const r = removeAchievementWithAllEffects({ lecAchId: id });
+          totalPts += r.ptsToRemove;
+          totalMins += r.minsToRemove;
+          totalXp += r.xpToRemove;
+        });
+        saveAndSync();
+        showToast(`تم مسح السجل وخصم ${totalPts} نقطة و${totalMins} دقيقة و${totalXp} XP`);
+      });
+
       document.getElementById("taskForm").addEventListener("submit", (e) => {
         e.preventDefault();
         const input = document.getElementById("taskTitleInput");
@@ -2088,16 +2727,19 @@
               task.done = chk.checked;
               updateStreakOnActivity();
               if (!prev && task.done) {
-                state.points += 15;
-                state.xp += 15;
+                addPointsSafely(15);
+                addXpSafely(15);
                 const reason = `إنجاز مهمة: ${task.title}`;
-                logAchievement(reason, "task", 15, 0, "Live");
+                const groupId = logAchievement(reason, "task", 15, 0, "Live", 15);
+                recordEarnedPoints(15, reason, "task", { groupId, xp: 15 });
+                recordLectureOrAchievement(`${reason} (+15 نقطة)`, "achievement", "مهمة", { groupId, points: 15, xp: 15 });
                 publishPointsChange(15, reason, state.points);
                 scheduleSpacedReview(task.title, "مهمة منجزة");
                 playCheerSound("focus");
                 showToast("تم إنجاز المهمة (+15 نقطة) ونُشر السبب في الغرفة");
               } else if (prev && !task.done) {
-                state.points = Math.max(0, state.points - 15);
+                addPointsSafely(-15);
+                addXpSafely(-15);
                 publishPointsChange(-15, `إلغاء إتمام مهمة: ${task.title}`, state.points);
               }
               saveAndSync();
@@ -2135,14 +2777,16 @@
               `;
             })
             .join("");
-
           srEl.querySelectorAll("[data-dismiss-sr]").forEach((btn) => {
             btn.addEventListener("click", () => {
               const item = state.spacedReviews.find((x) => x.id === btn.dataset.dismissSr);
               if (item) item.dismissed = true;
-              state.points += 10;
+              addPointsSafely(10);
+              addXpSafely(10);
               const reason = `مراجعة متباعدة: ${item?.title || "درس"}`;
-              logAchievement(reason, "review", 10, 0, "Live");
+              const groupId = logAchievement(reason, "review", 10, 0, "Live", 10);
+              recordEarnedPoints(10, reason, "review", { groupId, xp: 10 });
+              recordLectureOrAchievement(`${reason} (+10 نقاط)`, "achievement", "مراجعة متباعدة", { groupId, points: 10, xp: 10 });
               publishPointsChange(10, reason, state.points);
               saveAndSync();
               showToast("تم تسجيل المراجعة المتباعدة (+10 نقاط)");
@@ -2263,21 +2907,27 @@
             lec.chunks[idx] = !wasDone;
             updateStreakOnActivity();
             if (!wasDone) {
-              state.points += 8;
-              state.xp += 10;
+              addPointsSafely(8);
+              addXpSafely(10);
               const reason = `إنهاء جزء ${idx + 1} من محاضرة (${sub.name}): ${lec.title}`;
-              logAchievement(reason, "chunk", 8, 0, "Live");
+              const groupId = logAchievement(reason, "chunk", 8, 0, "Live", 10);
+              recordEarnedPoints(8, reason, "chunk", { groupId, xp: 10 });
+              recordLectureOrAchievement(`${reason} (+8 نقاط)`, "lecture", `جزء ${idx + 1}`, { groupId, points: 8, xp: 10 });
               publishPointsChange(8, reason, state.points);
               showToast(`إنجاز فوري! أنهيت الجزء ${idx + 1} (+8 نقاط)`);
             } else {
-              state.points = Math.max(0, state.points - 8);
+              addPointsSafely(-8);
+              addXpSafely(-10);
               publishPointsChange(-8, `إلغاء جزء ${idx + 1} من محاضرة: ${lec.title}`, state.points);
             }
             if (lec.chunks.every(Boolean) && !lec.done) {
               lec.done = true;
-              state.points += 20;
+              addPointsSafely(20);
+              addXpSafely(20);
               const fullReason = `إتمام كامل المحاضرة (${sub.name}): ${lec.title}`;
-              logAchievement(fullReason, "lecture", 20, 0, "Live");
+              const fullGroupId = logAchievement(fullReason, "lecture", 20, 0, "Live", 20);
+              recordEarnedPoints(20, fullReason, "lecture", { groupId: fullGroupId, xp: 20 });
+              recordLectureOrAchievement(`${fullReason} (+20 نقطة)`, "lecture", "مكتملة", { groupId: fullGroupId, points: 20, xp: 20 });
               publishPointsChange(20, fullReason, state.points);
               scheduleSpacedReview(`${sub.name} — ${lec.title}`, "محاضرة كاملة");
             }
@@ -2298,16 +2948,19 @@
             }
             updateStreakOnActivity();
             if (!prev && lec.done) {
-              state.points += 20;
-              state.xp += 20;
+              addPointsSafely(20);
+              addXpSafely(20);
               const reason = `إتمام محاضرة (${sub.name}): ${lec.title}`;
-              logAchievement(reason, "lecture", 20, 0, "Live");
+              const groupId = logAchievement(reason, "lecture", 20, 0, "Live", 20);
+              recordEarnedPoints(20, reason, "lecture", { groupId, xp: 20 });
+              recordLectureOrAchievement(`${reason} (+20 نقطة)`, "lecture", sub.name, { groupId, points: 20, xp: 20 });
               publishPointsChange(20, reason, state.points);
               scheduleSpacedReview(`${sub.name} — ${lec.title}`, "محاضرة");
               playCheerSound("focus");
               showToast("تم إتمام المحاضرة (+20 نقطة)");
             } else if (prev && !lec.done) {
-              state.points = Math.max(0, state.points - 20);
+              addPointsSafely(-20);
+              addXpSafely(-20);
               publishPointsChange(-20, `إلغاء إتمام محاضرة (${sub.name}): ${lec.title}`, state.points);
             }
             saveAndSync();
@@ -2459,8 +3112,16 @@
       document.getElementById("joinRoomBtn").addEventListener("click", () => {
         const raw = document.getElementById("roomCodeInput").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
         if (!raw) return;
+        permissionDeniedShown = false;
         initFirebaseRoom(raw);
         showToast(`تم الانضمام إلى الغرفة ${raw}`);
+      });
+
+      document.getElementById("reconnectFirebaseBtn").addEventListener("click", () => {
+        permissionDeniedShown = false;
+        initFirebaseRoom(currentRoom);
+        writeMyMemberToFirebase();
+        showToast("جاري إعادة فحص وتثبيت الربط مع Firebase...");
       });
 
       function escapeHtml(str) {
