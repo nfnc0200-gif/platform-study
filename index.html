@@ -489,11 +489,7 @@
         <div id="userAvatar" class="avatar-dot" style="background:#38bdf8;">م</div>
         <input id="userNameInput" class="input" type="text" maxlength="28" placeholder="اسمك..." style="width:130px;padding:6px 10px;" aria-label="اسمك" />
         <input id="currentTopicInput" class="input" type="text" maxlength="40" placeholder="المادة/المحاضرة الآن..." style="width:165px;padding:6px 10px;" aria-label="المادة أو المحاضرة الحالية" />
-        <select id="liveStatusSelect" class="input" style="padding:6px 8px;" aria-label="حالة البث المباشر">
-          <option value="studying">🟢 يذاكر الآن</option>
-          <option value="break">☕ وقت راحة (Break)</option>
-          <option value="offline">⚫ غير متصل</option>
-        </select>
+        <span id="autoPresenceBadge" class="pill ok">🟢 متصل الآن</span>
         <div id="colorPicker" style="display:flex;gap:5px;align-items:center;">
           <button type="button" class="color-swatch active" data-color="#38bdf8" style="background:#38bdf8;" aria-label="أزرق"></button>
           <button type="button" class="color-swatch" data-color="#34d399" style="background:#34d399;" aria-label="أخضر"></button>
@@ -560,7 +556,7 @@
         </div>
         <div class="guide-item">
           <h3>🏆 الغرفة اللحظية والتصفير الأسبوعي</h3>
-          <p>انضم لرمز غرفة مشترك مع أصدقائك لمتابعة الترتيب وسجل النقاط والساعات وسبب كل حركة. عند التصفير الأسبوعي يتم حفظ الأسبوع السابق في الأرشيف والاحتفاظ بالاستريك.</p>
+          <p>انضم لرمز غرفة مشترك مع أصدقائك لمتابعة المتصلين الآن وسجل النقاط والساعات وسبب كل حركة. عند التصفير الأسبوعي يتم حفظ الأسبوع السابق في الأرشيف والاحتفاظ بالاستريك.</p>
         </div>
       </div>
 
@@ -775,7 +771,7 @@
       <div class="col-stack">
         <section class="card">
           <div class="card-title-row">
-            <h2 class="card-title">🏆 التنافس والغرفة اللحظية</h2>
+            <h2 class="card-title">🏆 المتصلون الآن والتنافس اللحظي</h2>
             <span id="syncStatusPill" class="pill warn">جاري الاتصال...</span>
           </div>
 
@@ -850,6 +846,10 @@
             </div>
           </div>
 
+          <div class="card-title-row" style="margin-bottom:6px;">
+            <span style="font-size:0.86rem;font-weight:800;color:var(--accent);">👥 أعضاء الغرفة وحالة الاتصال التلقائية</span>
+            <span id="onlineCountPill" class="pill ok">1 متصل الآن</span>
+          </div>
           <div id="leaderboardList" class="leaderboard-list"></div>
 
           <div class="two-col-mini">
@@ -916,6 +916,7 @@
       };
 
       const RTDB_URL = "https://study-8d138-default-rtdb.firebaseio.com";
+      const ONLINE_TTL_MS = 45 * 1000; // يعتبر العضو غير متصل تلقائياً إذا توقف النبض لأكثر من 45 ثانية
       const UID_KEY = "mozakra_fixed_uid_v1";
       let myUid = localStorage.getItem(UID_KEY);
       if (!myUid) {
@@ -934,6 +935,7 @@
 
       let cheerSoundEnabled = localStorage.getItem(CHEER_SOUND_PREF_KEY) !== "false";
       let guideOpen = localStorage.getItem(GUIDE_OPEN_PREF_KEY) === "true";
+      let isPageClosing = false;
 
       function calculatePointsForMinutes(mins) {
         const cleanMins = Math.max(0, Number(mins) || 0);
@@ -969,7 +971,6 @@
           profile: {
             name: "طالب مجتهد",
             color: "#38bdf8",
-            liveStatus: "studying",
             currentTopic: "الرياضيات — التفاضل"
           },
           streakDays: 1,
@@ -1048,7 +1049,6 @@
             profile: {
               name: typeof p.profile?.name === "string" && p.profile.name.trim() ? p.profile.name.trim() : base.profile.name,
               color: typeof p.profile?.color === "string" ? p.profile.color : base.profile.color,
-              liveStatus: ["studying", "break", "offline"].includes(p.profile?.liveStatus) ? p.profile.liveStatus : "studying",
               currentTopic: typeof p.profile?.currentTopic === "string" ? p.profile.currentTopic : base.profile.currentTopic
             },
             streakDays: Number(p.streakDays) || 1,
@@ -1378,7 +1378,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           localStorage.removeItem(LEGACY_STORAGE_KEY);
           localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify([]));
-          localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify({ [myUid]: buildMemberRecord() }));
+          localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify({ [myUid]: buildMemberRecord(true) }));
         } catch (_) {}
 
         roomPointsLogs = [];
@@ -1637,13 +1637,16 @@
         ];
       }
 
-      function buildMemberRecord() {
+      // يُحدّد تلقائياً حالة المتصل: "online" عند فتح الموقع و"offline" عند الإغلاق أو انقطاع النبض
+      function buildMemberRecord(forceOnline = true) {
         const lvl = getLevelInfo(state.xp);
+        const isOnlineNow = Boolean(forceOnline && !isPageClosing);
         return {
           uid: String(myUid || ""),
           name: String(state.profile?.name || "طالب مجتهد").trim() || "طالب مجتهد",
           color: String(state.profile?.color || "#38bdf8"),
-          liveStatus: ["studying", "break", "offline"].includes(state.profile?.liveStatus) ? state.profile.liveStatus : "studying",
+          isOnline: isOnlineNow,
+          presenceState: isOnlineNow ? "online" : "offline",
           currentTopic: String(state.profile?.currentTopic || ""),
           levelTitle: `مستوى ${lvl.level} • ${lvl.title}`,
           streakDays: Number(state.streakDays) || 0,
@@ -1656,6 +1659,15 @@
           sprintWins: Number(state.sprintWins) || 0,
           updatedAt: Date.now()
         };
+      }
+
+      function isMemberCurrentlyOnline(m) {
+        if (!m || !m.uid) return false;
+        if (m.uid === myUid) return !isPageClosing;
+        if (m.isOnline === false || m.presenceState === "offline" || m.liveStatus === "offline") return false;
+        const lastSeen = Number(m.updatedAt) || 0;
+        if (!lastSeen) return false;
+        return (Date.now() - lastSeen) <= ONLINE_TTL_MS;
       }
 
       function saveLocalRoomCache(record) {
@@ -1833,7 +1845,7 @@
                   nextMap[id] = { ...item, uid: id };
                 }
               }
-              nextMap[myUid] = buildMemberRecord();
+              nextMap[myUid] = buildMemberRecord(!isPageClosing);
               remoteMembers = nextMap;
               try {
                 localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(nextMap));
@@ -1873,8 +1885,8 @@
         }
       }
 
-      async function syncViaRestFallback() {
-        const payload = buildMemberRecord();
+      async function syncViaRestFallback(forceOnline = true) {
+        const payload = buildMemberRecord(forceOnline);
         if (!payload.uid) return false;
         try {
           const putResp = await fetch(
@@ -1882,7 +1894,8 @@
             {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload)
+              body: JSON.stringify(payload),
+              keepalive: !forceOnline
             }
           );
           if (putResp.status === 401 || putResp.status === 403) {
@@ -1895,7 +1908,10 @@
             setFirebaseWriteErrorBadge({ status: putResp.status, message: errBody || putResp.statusText });
             return false;
           }
-          return await pullRoomSnapshotViaRest();
+          if (forceOnline) {
+            return await pullRoomSnapshotViaRest();
+          }
+          return true;
         } catch (err) {
           setFirebaseWriteErrorBadge({ message: err?.message || "فشل المزامنة عبر REST" });
           return false;
@@ -1921,43 +1937,141 @@
         }
       }
 
-      function writeMyMemberToFirebase() {
-        const payload = buildMemberRecord();
+      // يضبط onDisconnect تلقائياً ليصبح المستخدم غير متصل فوراً عند قطع الاتصال أو إغلاق التبويب
+      function registerAutoDisconnectHandler() {
+        if (!dbMembersRef || typeof dbMembersRef.child !== "function") return;
+        try {
+          const myRef = dbMembersRef.child(myUid);
+          if (myRef.onDisconnect) {
+            myRef.onDisconnect().update({
+              isOnline: false,
+              presenceState: "offline",
+              updatedAt: Date.now()
+            }).catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function writeMyMemberToFirebase(forceOnline = true) {
+        const activeOnline = Boolean(forceOnline && !isPageClosing);
+        const payload = buildMemberRecord(activeOnline);
         if (dbMembersRef && typeof dbMembersRef.child === "function") {
-          dbMembersRef
-            .child(myUid)
+          const memberRef = dbMembersRef.child(myUid);
+          if (activeOnline && memberRef.onDisconnect) {
+            try {
+              memberRef.onDisconnect().update({
+                isOnline: false,
+                presenceState: "offline",
+                updatedAt: Date.now()
+              }).catch(() => {});
+            } catch (_) {}
+          }
+          memberRef
             .set(payload)
             .then(() => {
-              clearFirebaseErrorBadge();
+              if (activeOnline) clearFirebaseErrorBadge();
             })
             .catch((err) => {
               setFirebaseWriteErrorBadge(err);
-              syncViaRestFallback();
+              syncViaRestFallback(activeOnline);
             });
         } else {
-          syncViaRestFallback();
+          syncViaRestFallback(activeOnline);
         }
       }
+
+      function markUserOfflineAutomatically() {
+        if (isPageClosing) return;
+        isPageClosing = true;
+        if (heartbeatTimer) {
+          clearInterval(heartbeatTimer);
+          heartbeatTimer = null;
+        }
+        if (restPollTimer) {
+          clearInterval(restPollTimer);
+          restPollTimer = null;
+        }
+        const offlineRec = buildMemberRecord(false);
+        saveLocalRoomCache(offlineRec);
+
+        try {
+          if (dbMembersRef && typeof dbMembersRef.child === "function") {
+            dbMembersRef.child(myUid).update({
+              isOnline: false,
+              presenceState: "offline",
+              updatedAt: Date.now()
+            }).catch(() => {});
+          }
+        } catch (_) {}
+
+        try {
+          const url = buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(myUid)}`);
+          const bodyStr = JSON.stringify(offlineRec);
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon(url, new Blob([bodyStr], { type: "application/json" }));
+          } else {
+            fetch(url, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: bodyStr,
+              keepalive: true
+            }).catch(() => {});
+          }
+        } catch (_) {}
+
+        try {
+          renderLeaderboardAndHonor();
+        } catch (_) {}
+      }
+
+      function markUserOnlineAutomatically() {
+        if (!isPageClosing) {
+          writeMyMemberToFirebase(true);
+          renderLeaderboardAndHonor();
+          return;
+        }
+        isPageClosing = false;
+        initFirebaseRoom(currentRoom);
+      }
+
+      window.addEventListener("pagehide", markUserOfflineAutomatically);
+      window.addEventListener("beforeunload", markUserOfflineAutomatically);
+      window.addEventListener("pageshow", () => {
+        if (isPageClosing) {
+          markUserOnlineAutomatically();
+        } else {
+          writeMyMemberToFirebase(true);
+          renderLeaderboardAndHonor();
+        }
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          markUserOfflineAutomatically();
+        } else if (document.visibilityState === "visible") {
+          markUserOnlineAutomatically();
+        }
+      });
 
       function saveAndSync() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (_) {}
 
-        const rec = buildMemberRecord();
+        const rec = buildMemberRecord(!isPageClosing);
         saveLocalRoomCache(rec);
         renderAll();
-        writeMyMemberToFirebase();
+        writeMyMemberToFirebase(!isPageClosing);
       }
 
       function initFirebaseRoom(roomCode) {
+        isPageClosing = false;
         currentRoom = roomCode;
         localStorage.setItem(ROOM_STORAGE_KEY, currentRoom);
         document.getElementById("roomCodeInput").value = currentRoom;
         document.getElementById("roomPathNote").textContent = `study_rooms/${currentRoom}`;
 
         remoteMembers = loadLocalRoomCache();
-        remoteMembers[myUid] = buildMemberRecord();
+        remoteMembers[myUid] = buildMemberRecord(true);
         roomPointsLogs = loadLocalPointsLogCache();
         renderLeaderboardAndHonor();
         renderRoomPointsLog();
@@ -2014,8 +2128,9 @@
             dbConnectedRef.on(
               "value",
               (connSnap) => {
-                if (connSnap.val() === true) {
-                  writeMyMemberToFirebase();
+                if (connSnap.val() === true && !isPageClosing) {
+                  registerAutoDisconnectHandler();
+                  writeMyMemberToFirebase(true);
                 }
               },
               () => {}
@@ -2035,7 +2150,7 @@
                     }
                   }
                 }
-                nextMap[myUid] = buildMemberRecord();
+                nextMap[myUid] = buildMemberRecord(!isPageClosing);
                 remoteMembers = nextMap;
                 try {
                   localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(nextMap));
@@ -2096,15 +2211,21 @@
           }
         }
 
-        writeMyMemberToFirebase();
+        writeMyMemberToFirebase(true);
         pullRoomSnapshotViaRest();
 
+        // نبضة تلقائية كل 15 ثانية لإبقاء حالة "متصل الآن" نشطة أثناء فتح الموقع
         heartbeatTimer = setInterval(() => {
-          writeMyMemberToFirebase();
-        }, 20000);
+          if (!isPageClosing) {
+            writeMyMemberToFirebase(true);
+          }
+        }, 15000);
 
         restPollTimer = setInterval(() => {
-          pullRoomSnapshotViaRest();
+          if (!isPageClosing) {
+            pullRoomSnapshotViaRest();
+            renderLeaderboardAndHonor();
+          }
         }, 3000);
       }
 
@@ -2146,14 +2267,18 @@
 
       const userNameInput = document.getElementById("userNameInput");
       const currentTopicInput = document.getElementById("currentTopicInput");
-      const liveStatusSelect = document.getElementById("liveStatusSelect");
+      const autoPresenceBadge = document.getElementById("autoPresenceBadge");
       const userAvatar = document.getElementById("userAvatar");
       const colorPicker = document.getElementById("colorPicker");
 
       function syncHeaderUserUI() {
         userNameInput.value = state.profile.name;
         currentTopicInput.value = state.profile.currentTopic || "";
-        liveStatusSelect.value = state.profile.liveStatus || "studying";
+        if (autoPresenceBadge) {
+          const onlineNow = !isPageClosing;
+          autoPresenceBadge.className = onlineNow ? "pill ok" : "pill";
+          autoPresenceBadge.textContent = onlineNow ? "🟢 متصل الآن" : "⚫ غير متصل";
+        }
         userAvatar.textContent = (state.profile.name.trim()[0] || "م").toUpperCase();
         userAvatar.style.background = state.profile.color;
         colorPicker.querySelectorAll(".color-swatch").forEach((b) => {
@@ -2168,11 +2293,6 @@
 
       currentTopicInput.addEventListener("change", () => {
         state.profile.currentTopic = currentTopicInput.value.trim();
-        saveAndSync();
-      });
-
-      liveStatusSelect.addEventListener("change", () => {
-        state.profile.liveStatus = liveStatusSelect.value;
         saveAndSync();
       });
 
@@ -3425,29 +3545,46 @@
           .join("");
       }
 
-      function formatLiveStatusBadge(m) {
-        const isStale = m.uid !== myUid && m.updatedAt && (Date.now() - Number(m.updatedAt)) > 15 * 60 * 1000;
-        const st = isStale ? "offline" : (m.liveStatus || "studying");
-        if (st === "break") return `<span class="pill warn">☕ وقت راحة</span>`;
-        if (st === "offline") return `<span class="pill">⚫ غير متصل</span>`;
+      function formatOnlineBadge(m) {
+        if (!isMemberCurrentlyOnline(m)) {
+          return `<span class="pill">⚫ غير متصل</span>`;
+        }
         const topic = m.currentTopic ? ` • ${escapeHtml(m.currentTopic)}` : "";
-        return `<span class="pill ok">🟢 يذاكر الآن${topic}</span>`;
+        return `<span class="pill ok">🟢 متصل الآن${topic}</span>`;
       }
 
+      // يعرض جميع أعضاء الغرفة (المتصلين الآن وغير المتصلين تلقائياً) مرتبين حسب النقاط
       function renderLeaderboardAndHonor() {
         const listEl = document.getElementById("leaderboardList");
-        const members = Object.values(remoteMembers || {}).filter((m) => m && m.uid);
-        if (!members.some((m) => m.uid === myUid)) members.push(buildMemberRecord());
+        const countPill = document.getElementById("onlineCountPill");
+        const allMembers = Object.values(remoteMembers || {}).filter((m) => m && m.uid);
+        const meRecord = buildMemberRecord(!isPageClosing);
+        const existingMeIdx = allMembers.findIndex((m) => m.uid === myUid);
+        if (existingMeIdx >= 0) {
+          allMembers[existingMeIdx] = meRecord;
+        } else {
+          allMembers.push(meRecord);
+        }
 
-        const todayLeader = [...members].sort((a, b) => (Number(b.todayMinutes) || 0) - (Number(a.todayMinutes) || 0))[0];
-        const weekLeader = [...members].sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0))[0];
-        const streakLeader = [...members].sort((a, b) => (Number(b.streakDays) || 0) - (Number(a.streakDays) || 0))[0];
+        const onlineMembers = allMembers.filter((m) => isMemberCurrentlyOnline(m));
+        if (countPill) {
+          countPill.textContent = `${onlineMembers.length} متصل الآن • ${allMembers.length} إجمالي`;
+        }
+
+        const todayLeader = [...allMembers].sort((a, b) => (Number(b.todayMinutes) || 0) - (Number(a.todayMinutes) || 0))[0];
+        const weekLeader = [...allMembers].sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0))[0];
+        const streakLeader = [...allMembers].sort((a, b) => (Number(b.streakDays) || 0) - (Number(a.streakDays) || 0))[0];
 
         document.getElementById("honorTodayVal").textContent = todayLeader ? `${todayLeader.name} (${Number(todayLeader.todayMinutes || 0)} د)` : "—";
         document.getElementById("honorWeekVal").textContent = weekLeader ? `${weekLeader.name} (${Number(weekLeader.points || 0)} ن)` : "—";
         document.getElementById("honorStreakVal").textContent = streakLeader ? `${streakLeader.name} (${Number(streakLeader.streakDays || 0)} يوم)` : "—";
 
-        const sorted = [...members].sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0));
+        if (!allMembers.length) {
+          listEl.innerHTML = `<div class="log-meta">لا يوجد أعضاء في هذه الغرفة بعد.</div>`;
+          return;
+        }
+
+        const sorted = [...allMembers].sort((a, b) => (Number(b.points) || 0) - (Number(a.points) || 0));
         listEl.innerHTML = sorted
           .map((m, idx) => {
             const rank = idx + 1;
@@ -3463,11 +3600,11 @@
                   <div class="leader-name-wrap">
                     <span class="avatar-dot" style="width:24px;height:24px;font-size:0.75rem;background:${escapeHtml(m.color || "#38bdf8")};">${escapeHtml((m.name || "م")[0])}</span>
                     <strong>${escapeHtml(m.name || "متنافس")}</strong>
+                    ${formatOnlineBadge(m)}
                     ${hasCrown ? `<span class="pill gold">👑 بطل تحديات</span>` : ""}
                     ${isMe ? `<span class="pill">أنت</span>` : `<button type="button" class="btn btn-sm btn-good" data-nudge-name="${escapeHtml(m.name || "صديق")}">👏 تشجيع</button>`}
                   </div>
                   <div class="leader-metrics">
-                    ${formatLiveStatusBadge(m)}
                     <span>${escapeHtml(m.levelTitle || "مستوى 1")}</span>
                     <span>🔥 ${Number(m.streakDays || 0)}ي</span>
                     <span>⏱️ ${wHrs} س</span>
@@ -3500,7 +3637,7 @@
       document.getElementById("reconnectFirebaseBtn").addEventListener("click", () => {
         permissionDeniedShown = false;
         initFirebaseRoom(currentRoom);
-        writeMyMemberToFirebase();
+        writeMyMemberToFirebase(true);
         showToast("جاري إعادة فحص وتثبيت الربط مع Firebase...");
       });
 
