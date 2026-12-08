@@ -155,7 +155,7 @@
       border: 1px solid var(--border); background: rgba(30, 41, 59, 0.72);
       border-radius: var(--radius-sm); padding: 8px 13px; font-size: 0.85rem; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: transform 0.12s, background 0.2s, border-color 0.2s;
+      transition: transform 0.12s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
     }
     .btn:hover { background: rgba(51, 65, 85, 0.88); border-color: rgba(148, 163, 184, 0.35); }
     .btn:active { transform: scale(0.97); }
@@ -166,7 +166,38 @@
     .btn-good { background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.4); color: var(--good); }
     .btn-warn { background: rgba(251, 191, 36, 0.15); border-color: rgba(251, 191, 36, 0.4); color: var(--warn); }
     .btn-danger { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.35); color: var(--danger); }
+    .btn-school {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(52, 211, 153, 0.18));
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      box-shadow: 0 6px 18px -8px rgba(251, 191, 36, 0.45);
+    }
     .btn-sm { padding: 5px 10px; font-size: 0.77rem; border-radius: 8px; }
+
+    /* Solo Priority Banner & Toggle */
+    .solo-priority-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.1));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .solo-priority-bar.solo-active {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.16), rgba(56, 189, 248, 0.14));
+      border-color: rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 24px -10px rgba(52, 211, 153, 0.5);
+    }
+    .solo-toggle-btn.active {
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      color: #050814;
+      border-color: transparent;
+      font-weight: 900;
+    }
 
     .guide-panel {
       display: none;
@@ -500,6 +531,9 @@
       </div>
 
       <div class="date-weather-group">
+        <button id="schoolPointsBtn" type="button" class="btn btn-sm btn-school" title="إضافة 50 نقطة للمدرسة فوراً">
+          🏫 المدرسة (+50 نقطة)
+        </button>
         <button id="toggleGuideBtn" type="button" class="btn btn-sm btn-warn" aria-expanded="false" aria-controls="instructionsPanel">
           📖 تعليمات الموقع: إظهار
         </button>
@@ -535,24 +569,24 @@
 
       <div class="guide-grid">
         <div class="guide-item">
+          <h3>🧘‍♂️ مؤقت لوحدي بأولوية قصوى</h3>
+          <p>فعّل وضع <strong>مؤقت لوحدي</strong> لأي شخص يريد البقاء بمفرده؛ له الأولوية الكاملة على المؤقت الجماعي ولا يقاطعه بدء التحدي الجماعي تلقائياً.</p>
+        </div>
+        <div class="guide-item">
+          <h3>🏫 زر المدرسة (+50 نقطة)</h3>
+          <p>اضغط على زر <strong>المدرسة (+50 نقطة)</strong> لتسجيل حضور أو إنجاز مدرسي ومنحك <strong>+50 نقطة</strong> و <strong>+50 XP</strong> فوراً مع توثيقه في سجل النقاط والغرفة.</p>
+        </div>
+        <div class="guide-item">
+          <h3>⏸️❌ إيقاف وإلغاء التحدي الجماعي</h3>
+          <p>يمكنك <strong>إيقاف التحدي مؤقتاً</strong> وحفظ الوقت المتبقي عند الجميع، أو <strong>إلغاء التحدي</strong> تماماً وإنهاء حالته في الغرفة فوراً.</p>
+        </div>
+        <div class="guide-item">
           <h3>⏱️ المؤقت وحساب النقاط (60 د = 50 نقطة)</h3>
           <p>كل <strong>60 دقيقة</strong> مذاكرة تمنحك <strong>50 نقطة</strong> بدقة (أي ما يعادل 50/60 نقطة لكل دقيقة)، مع تنبيه لإراحة العين كل 20 دقيقة وإمكانية إضافة جلسات يدوية بأثر رجعي.</p>
         </div>
         <div class="guide-item">
           <h3>📚 المحاضرات: جزء واحد أو أجزاء متعددة</h3>
           <p>عند إضافة أي محاضرة يمكنك اختيار <strong>جزء واحد (مرة واحدة)</strong> لتُنجز دفعة واحدة، أو اختيار <strong>2 / 3 / 4 أجزاء</strong> لتقسيم المحاضرة الطويلة وإنهاء كل جزء على حدة.</p>
-        </div>
-        <div class="guide-item">
-          <h3>👏 التشجيع وأصوات التحفيز</h3>
-          <p>اضغط على أزرار التشجيع السريع (مثل <strong>عاش 🔥</strong> أو <strong>كمل يا بطل 💪</strong>) أو زر <strong>👏 تشجيع</strong> بجانب أي صديق لتشغيل نغمة تشجيعية فورية ونشر التفاعل في الغرفة.</p>
-        </div>
-        <div class="guide-item">
-          <h3>⚡ تحدي السرعة الجماعي (Sprint)</h3>
-          <p>ابدأ تحدياً جماعياً لمدة محددة فيبدأ المؤقت عند الجميع؛ وعند انتهائه تُحتسب النقاط الأساسية + 40 نقطة الفوز وتُحدّث ساعات ونقاط الجميع في الغرفة.</p>
-        </div>
-        <div class="guide-item">
-          <h3>✅ المهام والمراجعة المتباعدة</h3>
-          <p>إنجاز أي مهمة يمنحك <strong>+15 نقطة</strong> ويضيف الموضوع تلقائياً لجدول المراجعة المتباعدة (بعد يوم، 3 أيام، و7 أيام) لتحسين الحفظ طويل المدى.</p>
         </div>
         <div class="guide-item">
           <h3>🏆 الغرفة اللحظية والتصفير الأسبوعي</h3>
@@ -583,7 +617,25 @@
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">⏱️ مؤقت التركيز والأنماط</h2>
-            <span id="timerStatusPill" class="pill">60 دقيقة = 50 نقطة</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span id="soloPriorityPill" class="pill">وضع عام (التحدي الجماعي متاح)</span>
+              <span id="timerStatusPill" class="pill">60 دقيقة = 50 نقطة</span>
+            </div>
+          </div>
+
+          <div id="soloPriorityBar" class="solo-priority-bar">
+            <div>
+              <strong style="font-size:0.88rem;color:var(--accent);">🧘‍♂️ مؤقت لوحدي (أولوية قصوى على المؤقت الجماعي)</strong>
+              <div id="soloModeHint" class="log-meta">عند تفعيله تبقى لوحدك بتركيز كامل ولا يقطعك المؤقت الجماعي تلقائياً.</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button id="soloModeToggleBtn" type="button" class="btn btn-sm solo-toggle-btn" aria-pressed="false">
+                🧘‍♂️ مؤقت لوحدي: إيقاف
+              </button>
+              <button type="button" class="btn btn-sm btn-good solo-quick-btn" data-solo-mins="25">لوحدي 25 د</button>
+              <button type="button" class="btn btn-sm btn-good solo-quick-btn" data-solo-mins="50">لوحدي 50 د</button>
+              <button type="button" class="btn btn-sm btn-good solo-quick-btn" data-solo-mins="60">لوحدي 60 د</button>
+            </div>
           </div>
 
           <div class="presets-row">
@@ -612,6 +664,7 @@
             <button id="finishNowBtn" type="button" class="btn btn-good">🏁 إنهاء وتحويل لنقاط</button>
             <button id="finishOpenBtn" type="button" class="btn btn-good" style="display:none;">إنهاء وحفظ الجلسة المفتوحة</button>
             <button id="resetTimerBtn" type="button" class="btn">إعادة ضبط</button>
+            <button id="schoolTimerBonusBtn" type="button" class="btn btn-school">🏫 المدرسة (+50 نقطة)</button>
           </div>
 
           <details style="margin-bottom:12px;background:rgba(6, 9, 19, 0.55);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;">
@@ -724,6 +777,7 @@
               <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="60">+ 1 ساعة (50 ن)</button>
               <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="90">+ 1.5 ساعة (75 ن)</button>
               <button type="button" class="btn btn-sm btn-good quick-add-mins-btn" data-add-mins="120">+ 2 ساعة (100 ن)</button>
+              <button type="button" class="btn btn-sm btn-school" data-school-quick="true">🏫 المدرسة (+50 ن)</button>
             </div>
             <form id="quickAddHoursForm" class="form-row" style="margin-bottom:0;">
               <input id="forgottenHoursInput" class="input" type="number" min="0" max="24" step="1" placeholder="ساعات (مثلاً 2)" style="max-width:135px;" />
@@ -789,7 +843,7 @@
           </div>
 
           <div class="sprint-banner">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
               <div>
                 <strong style="color:#fde047;">⚡ تحدي السرعة الجماعي (Sprint)</strong>
                 <div id="sprintStatusText" class="log-meta">لا يوجد تحدٍ نشط الآن — يبدأ عند الجميع تلقائياً وعند انتهائه تُحتسب النقاط والإضافات للجميع!</div>
@@ -806,6 +860,8 @@
                   <option value="60" selected>60 دقيقة (50 نقطة + 40 فوز)</option>
                 </select>
                 <button id="startSprintBtn" type="button" class="btn btn-sm btn-primary">بدء التحدي</button>
+                <button id="pauseSprintBtn" type="button" class="btn btn-sm btn-warn">⏸️ إيقاف التحدي مؤقتاً</button>
+                <button id="cancelSprintBtn" type="button" class="btn btn-sm btn-danger">❌ إلغاء التحدي</button>
               </div>
             </div>
           </div>
@@ -916,7 +972,7 @@
       };
 
       const RTDB_URL = "https://study-8d138-default-rtdb.firebaseio.com";
-      const ONLINE_TTL_MS = 45 * 1000; // يعتبر العضو غير متصل تلقائياً إذا توقف النبض لأكثر من 45 ثانية
+      const ONLINE_TTL_MS = 45 * 1000;
       const UID_KEY = "mozakra_fixed_uid_v1";
       let myUid = localStorage.getItem(UID_KEY);
       if (!myUid) {
@@ -932,9 +988,12 @@
       const POINTS_LOG_FALLBACK_PREFIX = "mozakra_points_log_v1_";
       const CHEER_SOUND_PREF_KEY = "mozakra_cheer_sound_enabled_v1";
       const GUIDE_OPEN_PREF_KEY = "mozakra_guide_open_v1";
+      const SOLO_PRIORITY_KEY = "mozakra_solo_priority_v1_" + myUid;
 
       let cheerSoundEnabled = localStorage.getItem(CHEER_SOUND_PREF_KEY) !== "false";
       let guideOpen = localStorage.getItem(GUIDE_OPEN_PREF_KEY) === "true";
+      // وضع مؤقت لوحدي بأولوية قصوى على المؤقت الجماعي
+      let soloPriorityMode = localStorage.getItem(SOLO_PRIORITY_KEY) === "true";
       let isPageClosing = false;
 
       function calculatePointsForMinutes(mins) {
@@ -1093,7 +1152,7 @@
       let sprintSyncTimer = null;
       let lastAutoStartedSprintId = null;
       let lastRewardedSprintId = null;
-      let currentSprintParticipation = null; // تتبع { sprintId, joinedAt, joinedRemainingSecs, joinedLate } لكل تحدٍ
+      let currentSprintParticipation = null;
       let permissionDeniedShown = false;
 
       let toastTimer = null;
@@ -1325,6 +1384,23 @@
             })
             .catch((err) => setFirebaseWriteErrorBadge(err));
         }
+      }
+
+      // إضافة +50 نقطة للمدرسة فوراً
+      function awardSchoolPoints() {
+        const schoolPts = 50;
+        const schoolXp = 50;
+        updateStreakOnActivity();
+        addPointsSafely(schoolPts);
+        addXpSafely(schoolXp);
+        const reason = "المدرسة (+50 نقطة)";
+        const groupId = logAchievement(reason, "school", schoolPts, 0, "Live", schoolXp);
+        recordEarnedPoints(schoolPts, reason, "school", { groupId, xp: schoolXp });
+        recordLectureOrAchievement(`${reason} (+50 نقطة)`, "achievement", "المدرسة", { groupId, points: schoolPts, xp: schoolXp });
+        publishPointsChange(schoolPts, reason, state.points, 0);
+        playCheerSound("hype");
+        saveAndSync();
+        showToast("🏫 أحسنت! تمت إضافة +50 نقطة للمدرسة بنجاح");
       }
 
       function performWeeklyReset(autoMode = false) {
@@ -1638,7 +1714,6 @@
         ];
       }
 
-      // يُحدّد تلقائياً حالة المتصل: "online" عند فتح الموقع و"offline" عند الإغلاق أو انقطاع النبض
       function buildMemberRecord(forceOnline = true) {
         const lvl = getLevelInfo(state.xp);
         const isOnlineNow = Boolean(forceOnline && !isPageClosing);
@@ -1648,6 +1723,7 @@
           color: String(state.profile?.color || "#38bdf8"),
           isOnline: isOnlineNow,
           presenceState: isOnlineNow ? "online" : "offline",
+          soloMode: Boolean(soloPriorityMode),
           currentTopic: String(state.profile?.currentTopic || ""),
           levelTitle: `مستوى ${lvl.level} • ${lvl.title}`,
           streakDays: Number(state.streakDays) || 0,
@@ -1807,7 +1883,12 @@
           lastAutoStartedSprintId !== incomingSprint.id
         ) {
           lastAutoStartedSprintId = incomingSprint.id;
-          engageSharedSprintForMe(incomingSprint, false);
+          // إذا كان وضع "مؤقت لوحدي" مفعلاً، نعطي الأولوية لمؤقت لوحدي ولا نختطف مؤقت المستخدم تلقائياً
+          if (soloPriorityMode) {
+            showToast(`⚡ بدأ تحدٍ جماعي في الغرفة — مؤقتك "لوحدي" مستمر بأولوية قصوى`);
+          } else {
+            engageSharedSprintForMe(incomingSprint, false);
+          }
         } else if (
           incomingSprint &&
           incomingSprint.status === "completed" &&
@@ -1938,7 +2019,6 @@
         }
       }
 
-      // يضبط onDisconnect تلقائياً ليصبح المستخدم غير متصل فوراً عند قطع الاتصال أو إغلاق التبويب
       function registerAutoDisconnectHandler() {
         if (!dbMembersRef || typeof dbMembersRef.child !== "function") return;
         try {
@@ -2215,7 +2295,6 @@
         writeMyMemberToFirebase(true);
         pullRoomSnapshotViaRest();
 
-        // نبضة تلقائية كل 15 ثانية لإبقاء حالة "متصل الآن" نشطة أثناء فتح الموقع
         heartbeatTimer = setInterval(() => {
           if (!isPageClosing) {
             writeMyMemberToFirebase(true);
@@ -2304,6 +2383,13 @@
         saveAndSync();
       });
 
+      // ربط أزرار المدرسة (+50 نقطة)
+      document.getElementById("schoolPointsBtn").addEventListener("click", awardSchoolPoints);
+      document.getElementById("schoolTimerBonusBtn").addEventListener("click", awardSchoolPoints);
+      document.querySelectorAll("[data-school-quick]").forEach((btn) => {
+        btn.addEventListener("click", awardSchoolPoints);
+      });
+
       let timerMinutes = 25;
       let secondsLeft = timerMinutes * 60;
       let openSessionMode = false;
@@ -2320,6 +2406,60 @@
       const finishNowBtn = document.getElementById("finishNowBtn");
       const finishOpenBtn = document.getElementById("finishOpenBtn");
       const timerStatusPill = document.getElementById("timerStatusPill");
+      const soloPriorityBar = document.getElementById("soloPriorityBar");
+      const soloPriorityPill = document.getElementById("soloPriorityPill");
+      const soloModeToggleBtn = document.getElementById("soloModeToggleBtn");
+      const soloModeHint = document.getElementById("soloModeHint");
+
+      function syncSoloPriorityUI() {
+        localStorage.setItem(SOLO_PRIORITY_KEY, String(soloPriorityMode));
+        if (soloPriorityBar) {
+          soloPriorityBar.classList.toggle("solo-active", soloPriorityMode);
+        }
+        if (soloModeToggleBtn) {
+          soloModeToggleBtn.classList.toggle("active", soloPriorityMode);
+          soloModeToggleBtn.setAttribute("aria-pressed", String(soloPriorityMode));
+          soloModeToggleBtn.textContent = soloPriorityMode
+            ? "🧘‍♂️ مؤقت لوحدي: مفعّل (أولوية)"
+            : "🧘‍♂️ مؤقت لوحدي: إيقاف";
+        }
+        if (soloPriorityPill) {
+          soloPriorityPill.className = soloPriorityMode ? "pill ok" : "pill";
+          soloPriorityPill.textContent = soloPriorityMode
+            ? "🧘‍♂️ مؤقت لوحدي مُقدّم على الجماعي"
+            : "وضع عام (التحدي الجماعي متاح)";
+        }
+        if (soloModeHint) {
+          soloModeHint.textContent = soloPriorityMode
+            ? "أنت الآن في وضع (لوحدي) بأولوية قصوى — المؤقت الجماعي لن يقاطعك تلقائياً."
+            : "عند تفعيله تبقى لوحدك بتركيز كامل ولا يقطعك المؤقت الجماعي تلقائياً.";
+        }
+      }
+
+      soloModeToggleBtn.addEventListener("click", () => {
+        soloPriorityMode = !soloPriorityMode;
+        syncSoloPriorityUI();
+        writeMyMemberToFirebase(!isPageClosing);
+        showToast(
+          soloPriorityMode
+            ? "تم تفعيل وضع (مؤقت لوحدي) وتقديمه على المؤقت الجماعي"
+            : "تم إيقاف وضع (مؤقت لوحدي) — المؤقت الجماعي متاح مجدداً"
+        );
+      });
+
+      document.querySelectorAll(".solo-quick-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mins = parseInt(btn.dataset.soloMins, 10) || 25;
+          soloPriorityMode = true;
+          syncSoloPriorityUI();
+          setPresetMinutes(mins);
+          startLocalTimerEngine(mins * 60);
+          writeMyMemberToFirebase(!isPageClosing);
+          showToast(`🧘‍♂️ بدأ مؤقتك لوحدك (${mins} دقيقة) بأولوية كاملة`);
+        });
+      });
+
+      syncSoloPriorityUI();
 
       function renderTimerDisplay(pulseMins = false) {
         const totalSecs = openSessionMode ? openElapsedSecs : secondsLeft;
@@ -2338,11 +2478,8 @@
 
       function awardSharedSprintCompletionToMe(sprintObj) {
         if (!sprintObj || !sprintObj.id || lastRewardedSprintId === sprintObj.id) return;
-        // احتساب مكافأة التحدي فقط إذا كان المستخدم متصلاً الآن وقت انتهاء التحدي
         const currentlyOnline = !isPageClosing && document.visibilityState !== "hidden";
-        if (!currentlyOnline) {
-          return;
-        }
+        if (!currentlyOnline) return;
         lastRewardedSprintId = sprintObj.id;
 
         const fullSprintMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
@@ -2361,7 +2498,6 @@
         );
 
         if (isLateJoiner) {
-          // حساب الدقائق الفعلية التي قضاها الداخل متأخراً في التحدي مع مكافأة مشاركة متناسبة مع وقته
           const joinedRemSecs = Number.isFinite(Number(participation.joinedRemainingSecs))
             ? Number(participation.joinedRemainingSecs)
             : Math.max(0, Math.floor((sprintEndAt - joinedAtMs) / 1000));
@@ -2406,8 +2542,18 @@
       }
 
       function getRemainingSprintSeconds(sprintObj = activeSprint) {
-        if (!sprintObj || sprintObj.status !== "active") return 0;
+        if (!sprintObj) return 0;
         const durMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
+        if (sprintObj.status === "paused") {
+          if (typeof sprintObj.remainingMs === "number") {
+            return Math.max(0, Math.floor(sprintObj.remainingMs / 1000));
+          }
+          if (typeof sprintObj.remainingSecs === "number") {
+            return Math.max(0, Math.floor(sprintObj.remainingSecs));
+          }
+          return durMins * 60;
+        }
+        if (sprintObj.status !== "active") return 0;
         const startedAt = Number(sprintObj.startedAt) || Date.now();
         const endAt = Number(sprintObj.endAt) || (startedAt + durMins * 60 * 1000);
         return Math.max(0, Math.floor((endAt - Date.now()) / 1000));
@@ -2417,6 +2563,10 @@
         if (!activeSprint || activeSprint.status !== "active") return;
         const remSecs = getRemainingSprintSeconds(activeSprint);
         if (remSecs <= 0) return;
+
+        // عند المزامنة اليدوية مع التحدي الجماعي يخرج المستخدم من وضع عزل الأولوية القصوى
+        soloPriorityMode = false;
+        syncSoloPriorityUI();
 
         const nowMs = Date.now();
         const sprintStartMs = Number(activeSprint.startedAt) || nowMs;
@@ -2464,7 +2614,13 @@
         isRunning = true;
         startPauseBtn.textContent = "إيقاف مؤقت";
         timerStatusPill.className = "pill ok";
-        timerStatusPill.textContent = openSessionMode ? "جلسة مفتوحة نشطة..." : "جاري التركيز...";
+        if (openSessionMode) {
+          timerStatusPill.textContent = "جلسة مفتوحة نشطة...";
+        } else if (soloPriorityMode) {
+          timerStatusPill.textContent = "🧘‍♂️ مؤقت لوحدي نشط...";
+        } else {
+          timerStatusPill.textContent = "جاري التركيز...";
+        }
 
         clearInterval(timerId);
         timerId = setInterval(() => {
@@ -2495,7 +2651,12 @@
             secondsLeft = timerMinutes * 60;
             renderTimerDisplay(true);
 
-            const isSharedSprint = Boolean(activeSprint && activeSprint.status === "active" && Number(activeSprint.durationMins) === doneMins);
+            const isSharedSprint = Boolean(
+              !soloPriorityMode &&
+              activeSprint &&
+              activeSprint.status === "active" &&
+              Number(activeSprint.durationMins) === doneMins
+            );
             if (isSharedSprint) {
               const winObj = {
                 ...activeSprint,
@@ -2506,15 +2667,7 @@
               };
               activeSprint = winObj;
               renderSprintBanner();
-              if (dbSprintRef) {
-                dbSprintRef.set(winObj).catch(setFirebaseWriteErrorBadge);
-              } else {
-                fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/active_sprint`), {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify(winObj)
-                }).catch(() => {});
-              }
+              writeSprintToFirebase(winObj);
               playCheerSound("hype");
               pushRoomEvent(`👑 انتهى التحدي الجماعي (${doneMins} د) واحتُسبت النقاط +40 نقطة إضافية للجميع!`, "sprint_win");
               awardSharedSprintCompletionToMe(winObj);
@@ -2536,6 +2689,7 @@
 
       function engageSharedSprintForMe(sprintObj, showNotify = true) {
         if (!sprintObj || sprintObj.status !== "active") return;
+        if (soloPriorityMode) return;
         const remSecs = getRemainingSprintSeconds(sprintObj);
         if (remSecs <= 0) return;
 
@@ -2579,8 +2733,10 @@
         clearInterval(timerId);
         isRunning = false;
         startPauseBtn.textContent = "تشغيل";
-        timerStatusPill.className = "pill";
-        timerStatusPill.textContent = `${m} دقيقة (${calculatePointsForMinutes(m)} نقطة)`;
+        timerStatusPill.className = soloPriorityMode ? "pill ok" : "pill";
+        timerStatusPill.textContent = soloPriorityMode
+          ? `🧘‍♂️ لوحدي • ${m} دقيقة (${calculatePointsForMinutes(m)} نقطة)`
+          : `${m} دقيقة (${calculatePointsForMinutes(m)} نقطة)`;
         timerMinutes = m;
         secondsLeft = m * 60;
         document.querySelectorAll(".preset-btn").forEach((b) => {
@@ -2624,7 +2780,7 @@
           timerStatusPill.textContent = "متوقف مؤقتاً";
           return;
         }
-        if (activeSprint && activeSprint.status === "active" && getRemainingSprintSeconds(activeSprint) > 0) {
+        if (!soloPriorityMode && activeSprint && activeSprint.status === "active" && getRemainingSprintSeconds(activeSprint) > 0) {
           syncMyTimerWithActiveSprint(true);
           return;
         }
@@ -2689,7 +2845,42 @@
         }
       });
 
+      function writeSprintToFirebase(sprintObj) {
+        if (dbSprintRef) {
+          dbSprintRef.set(sprintObj).catch(setFirebaseWriteErrorBadge);
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/active_sprint`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sprintObj)
+          }).catch(() => {});
+        }
+      }
+
       document.getElementById("startSprintBtn").addEventListener("click", () => {
+        // إذا كان التحدي متوقفاً مؤقتاً نستأنفه من الوقت المتبقي، وإلا نبدأ تحدياً جديداً
+        if (activeSprint && activeSprint.status === "paused") {
+          const remMs = Math.max(1000, Number(activeSprint.remainingMs) || ((Number(activeSprint.durationMins) || 60) * 60 * 1000));
+          const nowTs = Date.now();
+          const resumedObj = {
+            ...activeSprint,
+            status: "active",
+            startedAt: nowTs,
+            endAt: nowTs + remMs,
+            remainingMs: remMs
+          };
+          activeSprint = resumedObj;
+          renderSprintBanner();
+          writeSprintToFirebase(resumedObj);
+          pushRoomEvent(`▶️ ${state.profile.name} استأنف التحدي الجماعي!`, "sprint_resume");
+          if (!soloPriorityMode) {
+            engageSharedSprintForMe(resumedObj, true);
+          } else {
+            showToast("تم استئناف التحدي الجماعي في الغرفة (وضع مؤقت لوحدي مفعّل لديك)");
+          }
+          return;
+        }
+
         const mins = parseInt(document.getElementById("sprintMinutesSelect").value, 10) || 60;
         const nowTs = Date.now();
         const sprintObj = {
@@ -2699,7 +2890,8 @@
           startedByUid: myUid,
           status: "active",
           startedAt: nowTs,
-          endAt: nowTs + mins * 60 * 1000
+          endAt: nowTs + mins * 60 * 1000,
+          remainingMs: mins * 60 * 1000
         };
         lastAutoStartedSprintId = sprintObj.id;
         currentSprintParticipation = {
@@ -2710,19 +2902,58 @@
         };
         activeSprint = sprintObj;
         renderSprintBanner();
-
-        if (dbSprintRef) {
-          dbSprintRef.set(sprintObj).catch(setFirebaseWriteErrorBadge);
-        } else {
-          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/active_sprint`), {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(sprintObj)
-          }).catch(() => {});
-        }
+        writeSprintToFirebase(sprintObj);
 
         pushRoomEvent(`⚡ ${state.profile.name} بدأ تحدي سرعة جماعي لمدة ${mins} دقيقة — بدأ الوقت عند الجميع!`, "sprint_start");
-        engageSharedSprintForMe(sprintObj, true);
+        if (!soloPriorityMode) {
+          engageSharedSprintForMe(sprintObj, true);
+        } else {
+          showToast(`⚡ بدأ التحدي الجماعي (${mins} د) في الغرفة — مؤقتك "لوحدي" مستمر بأولوية`);
+        }
+      });
+
+      // زر إيقاف التحدي الجماعي مؤقتاً
+      document.getElementById("pauseSprintBtn").addEventListener("click", () => {
+        if (!activeSprint || activeSprint.status !== "active") {
+          showToast("لا يوجد تحدٍ جماعي نشط لإيقافه مؤقتاً");
+          return;
+        }
+        const remSecs = getRemainingSprintSeconds(activeSprint);
+        const remMs = Math.max(0, remSecs * 1000);
+        const pausedObj = {
+          ...activeSprint,
+          status: "paused",
+          pausedBy: state.profile.name,
+          pausedAt: Date.now(),
+          remainingMs: remMs,
+          remainingSecs: remSecs
+        };
+        activeSprint = pausedObj;
+        renderSprintBanner();
+        writeSprintToFirebase(pausedObj);
+        pushRoomEvent(`⏸️ ${state.profile.name} أوقف التحدي الجماعي مؤقتاً (${Math.ceil(remSecs / 60)} د متبقية).`, "sprint_pause");
+        showToast("⏸️ تم إيقاف التحدي الجماعي مؤقتاً وتحديث حالته في الغرفة");
+      });
+
+      // زر إلغاء التحدي الجماعي
+      document.getElementById("cancelSprintBtn").addEventListener("click", () => {
+        if (!activeSprint || (activeSprint.status !== "active" && activeSprint.status !== "paused")) {
+          showToast("لا يوجد تحدٍ جماعي قائم لإلغائه");
+          return;
+        }
+        const cancelledObj = {
+          ...activeSprint,
+          status: "cancelled",
+          cancelledBy: state.profile.name,
+          cancelledAt: Date.now(),
+          reason: `ألغاه ${state.profile.name}`
+        };
+        activeSprint = cancelledObj;
+        currentSprintParticipation = null;
+        renderSprintBanner();
+        writeSprintToFirebase(cancelledObj);
+        pushRoomEvent(`❌ ${state.profile.name} ألغى التحدي الجماعي.`, "sprint_cancel");
+        showToast("❌ تم إلغاء التحدي الجماعي في الغرفة");
       });
 
       const joinActiveSprintBtn = document.getElementById("joinActiveSprintBtn");
@@ -2738,6 +2969,9 @@
         const el = document.getElementById("sprintStatusText");
         const box = document.getElementById("sprintSharedTimerBox");
         const cdEl = document.getElementById("sprintSharedCountdown");
+        const startBtn = document.getElementById("startSprintBtn");
+        const pauseBtn = document.getElementById("pauseSprintBtn");
+        const cancelBtn = document.getElementById("cancelSprintBtn");
 
         if (sprintSyncTimer) {
           clearInterval(sprintSyncTimer);
@@ -2746,10 +2980,16 @@
 
         if (!activeSprint) {
           if (box) box.style.display = "none";
+          if (startBtn) startBtn.textContent = "بدء التحدي";
+          if (pauseBtn) pauseBtn.disabled = true;
+          if (cancelBtn) cancelBtn.disabled = true;
           el.textContent = "لا يوجد تحدٍ نشط الآن — يبدأ عند الجميع تلقائياً وعند انتهائه تُحتسب النقاط والإضافات للجميع!";
           return;
         }
         if (activeSprint.status === "active") {
+          if (startBtn) startBtn.textContent = "بدء التحدي";
+          if (pauseBtn) pauseBtn.disabled = false;
+          if (cancelBtn) cancelBtn.disabled = false;
           const updateCountdownLabel = () => {
             const rem = getRemainingSprintSeconds(activeSprint);
             const mm = String(Math.floor(rem / 60)).padStart(2, "0");
@@ -2760,11 +3000,32 @@
           updateCountdownLabel();
           if (box) box.style.display = "flex";
           sprintSyncTimer = setInterval(updateCountdownLabel, 1000);
+        } else if (activeSprint.status === "paused") {
+          if (box) box.style.display = "none";
+          if (startBtn) startBtn.textContent = "▶️ استئناف التحدي";
+          if (pauseBtn) pauseBtn.disabled = true;
+          if (cancelBtn) cancelBtn.disabled = false;
+          const rem = getRemainingSprintSeconds(activeSprint);
+          const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+          const ss = String(rem % 60).padStart(2, "0");
+          el.innerHTML = `<span class="pill warn">⏸️ التحدي متوقف مؤقتاً</span> المتبقي: <strong dir="ltr">${mm}:${ss}</strong> — أوقفه ${escapeHtml(activeSprint.pausedBy || "")}.`;
+        } else if (activeSprint.status === "cancelled") {
+          if (box) box.style.display = "none";
+          if (startBtn) startBtn.textContent = "بدء التحدي";
+          if (pauseBtn) pauseBtn.disabled = true;
+          if (cancelBtn) cancelBtn.disabled = true;
+          el.innerHTML = `<span class="pill danger">❌ تم إلغاء التحدي</span> ${escapeHtml(activeSprint.reason || "تم إلغاؤه")}`;
         } else if (activeSprint.status === "failed") {
           if (box) box.style.display = "none";
+          if (startBtn) startBtn.textContent = "بدء التحدي";
+          if (pauseBtn) pauseBtn.disabled = true;
+          if (cancelBtn) cancelBtn.disabled = true;
           el.innerHTML = `<span class="pill danger">توقف التحدي</span> ${escapeHtml(activeSprint.reason || "")}`;
         } else if (activeSprint.status === "completed") {
           if (box) box.style.display = "none";
+          if (startBtn) startBtn.textContent = "بدء التحدي";
+          if (pauseBtn) pauseBtn.disabled = true;
+          if (cancelBtn) cancelBtn.disabled = true;
           el.innerHTML = `<span class="pill gold">اكتمل التحدي 👑</span> تم احتساب النقاط +40 نقطة إضافية للجميع`;
         }
       }
@@ -3636,11 +3897,11 @@
         if (!isMemberCurrentlyOnline(m)) {
           return `<span class="pill">⚫ غير متصل</span>`;
         }
+        const soloTag = m.soloMode ? ` • 🧘‍♂️ لوحده` : "";
         const topic = m.currentTopic ? ` • ${escapeHtml(m.currentTopic)}` : "";
-        return `<span class="pill ok">🟢 متصل الآن${topic}</span>`;
+        return `<span class="pill ok">🟢 متصل الآن${soloTag}${topic}</span>`;
       }
 
-      // يعرض جميع أعضاء الغرفة (المتصلين الآن وغير المتصلين تلقائياً) مرتبين حسب النقاط
       function renderLeaderboardAndHonor() {
         const listEl = document.getElementById("leaderboardList");
         const countPill = document.getElementById("onlineCountPill");
@@ -3739,6 +4000,7 @@
 
       function renderAll() {
         syncHeaderUserUI();
+        syncSoloPriorityUI();
         renderWeeklyAndAchievements();
         renderTasks();
         renderSubjects();
