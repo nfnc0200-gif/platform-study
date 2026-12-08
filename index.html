@@ -259,6 +259,65 @@
     .xp-track { width: 100%; height: 9px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; margin: 7px 0; }
     .xp-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--good)); transition: width 0.35s ease; }
 
+    .goals-bars-box {
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .goal-meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .goal-meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+    .goal-target-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .goal-target-input {
+      width: 68px;
+      padding: 3px 7px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+    .goal-meter-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .goal-meter-fill-day {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.35s ease;
+    }
+    .goal-meter-fill-week {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #818cf8, #38bdf8, #fbbf24);
+      transition: width 0.35s ease;
+    }
+
     .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .badge-chip {
       padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
@@ -622,6 +681,40 @@
             </div>
           </div>
 
+          <div class="goals-bars-box" aria-label="أهداف الساعات اليومية والأسبوعية">
+            <div class="goal-meter-item">
+              <div class="goal-meter-head">
+                <div>
+                  <strong>🎯 هدف ساعات اليوم:</strong>
+                  <span id="dailyGoalProgressText" class="pill" style="margin-right:4px;">0.0 / 3.0 س (0%)</span>
+                </div>
+                <label class="goal-target-controls">
+                  <span>تحديد الهدف (ساعة):</span>
+                  <input id="dailyGoalHoursInput" class="input goal-target-input" type="number" min="0.5" max="24" step="0.5" value="3" aria-label="هدف ساعات اليوم" />
+                </label>
+              </div>
+              <div class="goal-meter-track">
+                <div id="dailyGoalProgressBar" class="goal-meter-fill-day"></div>
+              </div>
+            </div>
+
+            <div class="goal-meter-item">
+              <div class="goal-meter-head">
+                <div>
+                  <strong>📅 هدف ساعات الأسبوع:</strong>
+                  <span id="weeklyGoalProgressText" class="pill" style="margin-right:4px;">0.0 / 20.0 س (0%)</span>
+                </div>
+                <label class="goal-target-controls">
+                  <span>تحديد الهدف (ساعة):</span>
+                  <input id="weeklyGoalHoursInput" class="input goal-target-input" type="number" min="1" max="120" step="0.5" value="20" aria-label="هدف ساعات الأسبوع" />
+                </label>
+              </div>
+              <div class="goal-meter-track">
+                <div id="weeklyGoalProgressBar" class="goal-meter-fill-week"></div>
+              </div>
+            </div>
+          </div>
+
           <div class="quick-hours-box">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="font-size:0.86rem;color:var(--accent);">⏰ نسيت تشغل المؤقت؟ زوّد ساعات أو دقائق مذاكرتك فوراً</strong>
@@ -855,6 +948,10 @@
       function defaultState() {
         return {
           weekStart: getWeekStartISO(),
+          goals: {
+            dailyHours: 3,
+            weeklyHours: 20
+          },
           profile: {
             name: "طالب مجتهد",
             color: "#38bdf8",
@@ -926,8 +1023,14 @@
           }
           if (!raw) return base;
           const p = JSON.parse(raw);
+          const parsedDailyGoal = Number(p.goals?.dailyHours);
+          const parsedWeeklyGoal = Number(p.goals?.weeklyHours);
           const merged = {
             weekStart: typeof p.weekStart === "string" ? p.weekStart : base.weekStart,
+            goals: {
+              dailyHours: Number.isFinite(parsedDailyGoal) && parsedDailyGoal >= 0.5 && parsedDailyGoal <= 24 ? parsedDailyGoal : base.goals.dailyHours,
+              weeklyHours: Number.isFinite(parsedWeeklyGoal) && parsedWeeklyGoal >= 1 && parsedWeeklyGoal <= 120 ? parsedWeeklyGoal : base.goals.weeklyHours
+            },
             profile: {
               name: typeof p.profile?.name === "string" && p.profile.name.trim() ? p.profile.name.trim() : base.profile.name,
               color: typeof p.profile?.color === "string" ? p.profile.color : base.profile.color,
@@ -2447,7 +2550,77 @@
         if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(v / 100, audioCtx.currentTime, 0.02);
       });
 
+      const dailyGoalHoursInput = document.getElementById("dailyGoalHoursInput");
+      const weeklyGoalHoursInput = document.getElementById("weeklyGoalHoursInput");
+
+      function renderHourGoalBars() {
+        if (!state.goals) {
+          state.goals = { dailyHours: 3, weeklyHours: 20 };
+        }
+        const dailyTarget = Math.max(0.5, Math.min(24, Number(state.goals.dailyHours) || 3));
+        const weeklyTarget = Math.max(1, Math.min(120, Number(state.goals.weeklyHours) || 20));
+
+        if (document.activeElement !== dailyGoalHoursInput) {
+          dailyGoalHoursInput.value = String(dailyTarget);
+        }
+        if (document.activeElement !== weeklyGoalHoursInput) {
+          weeklyGoalHoursInput.value = String(weeklyTarget);
+        }
+
+        const todayHrs = getTodayMinutes(state) / 60;
+        const weekHrs = getWeeklyMinutes(state) / 60;
+
+        const dayPct = Math.min(100, Math.round((todayHrs / dailyTarget) * 100));
+        const weekPct = Math.min(100, Math.round((weekHrs / weeklyTarget) * 100));
+
+        const dayBar = document.getElementById("dailyGoalProgressBar");
+        const dayText = document.getElementById("dailyGoalProgressText");
+        const weekBar = document.getElementById("weeklyGoalProgressBar");
+        const weekText = document.getElementById("weeklyGoalProgressText");
+
+        if (dayBar) dayBar.style.width = `${dayPct}%`;
+        if (dayText) {
+          dayText.textContent = `${todayHrs.toFixed(1)} / ${dailyTarget.toFixed(1)} س (${dayPct}%)`;
+          dayText.className = dayPct >= 100 ? "pill ok" : "pill";
+        }
+
+        if (weekBar) weekBar.style.width = `${weekPct}%`;
+        if (weekText) {
+          weekText.textContent = `${weekHrs.toFixed(1)} / ${weeklyTarget.toFixed(1)} س (${weekPct}%)`;
+          weekText.className = weekPct >= 100 ? "pill ok" : "pill";
+        }
+      }
+
+      dailyGoalHoursInput.addEventListener("change", () => {
+        const val = parseFloat(dailyGoalHoursInput.value);
+        if (!Number.isFinite(val) || val < 0.5 || val > 24) {
+          dailyGoalHoursInput.value = String(state.goals?.dailyHours || 3);
+          showToast("حدد هدف اليوم بين 0.5 و 24 ساعة");
+          return;
+        }
+        state.goals = state.goals || {};
+        state.goals.dailyHours = Math.round(val * 2) / 2;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        renderHourGoalBars();
+        showToast(`تم تحديد هدف اليوم: ${state.goals.dailyHours} ساعة`);
+      });
+
+      weeklyGoalHoursInput.addEventListener("change", () => {
+        const val = parseFloat(weeklyGoalHoursInput.value);
+        if (!Number.isFinite(val) || val < 1 || val > 120) {
+          weeklyGoalHoursInput.value = String(state.goals?.weeklyHours || 20);
+          showToast("حدد هدف الأسبوع بين 1 و 120 ساعة");
+          return;
+        }
+        state.goals = state.goals || {};
+        state.goals.weeklyHours = Math.round(val * 2) / 2;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+        renderHourGoalBars();
+        showToast(`تم تحديد هدف الأسبوع: ${state.goals.weeklyHours} ساعة`);
+      });
+
       function renderWeeklyAndAchievements() {
+        renderHourGoalBars();
         const weekMins = getWeeklyMinutes(state);
         const weekHours = (weekMins / 60).toFixed(1);
         const weekAchCount = getWeeklyAchievementsCount(state);
