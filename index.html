@@ -647,7 +647,10 @@
         <section class="card">
           <div class="card-title-row">
             <h2 class="card-title">🏅 المستويات والأوسمة والساعات</h2>
-            <span id="weeklyHoursBadge" class="pill ok">0.0 ساعة هذا الأسبوع</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span id="weeklyHoursBadge" class="pill ok">0.0 ساعة هذا الأسبوع</span>
+              <button id="hardResetAllBtn" type="button" class="btn btn-sm btn-danger" title="تصفير كامل للساعات والنقاط والإنجازات والبدء من الصفر">🧹 تصفير شامل</button>
+            </div>
           </div>
 
           <div class="xp-bar-wrap">
@@ -934,15 +937,22 @@
         return Math.max(1, Math.round((cleanMins * 50) / 60));
       }
 
+      function formatLocalDateISO(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
       function getWeekStartISO(date = new Date()) {
         const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
         const diff = (d.getDay() + 1) % 7;
         d.setDate(d.getDate() - diff);
-        return d.toISOString().slice(0, 10);
+        return formatLocalDateISO(d);
       }
 
       function todayISO() {
-        return new Date().toISOString().slice(0, 10);
+        return formatLocalDateISO(new Date());
       }
 
       function defaultState() {
@@ -1230,7 +1240,7 @@
         const curStart = new Date(getWeekStartISO() + "T00:00:00");
         const prevStart = new Date(curStart);
         prevStart.setDate(curStart.getDate() - 7);
-        const prevStartISO = prevStart.toISOString().slice(0, 10);
+        const prevStartISO = formatLocalDateISO(prevStart);
         const curStartISO = getWeekStartISO();
         let total = 0;
         for (const [day, mins] of Object.entries(st.studyMinutesByDay || {})) {
@@ -1331,14 +1341,43 @@
         state.xp = 0;
         state.morningMinutes = 0;
         state.nightMinutes = 0;
+        state.studyMinutesByDay = {};
         state.achievements = [];
+        state.earnedPointsLog = [];
+        state.lecturesAchievementsLog = [];
 
         if (oldPts > 0) {
-          publishPointsChange(-oldPts, autoMode ? "تصفير تلقائي لبداية أسبوع جديد" : "تصفير أسبوعي يدوي وأرشفة النقاط", 0);
+          publishPointsChange(-oldPts, autoMode ? "تصفير تلقائي لبداية أسبوع جديد" : "تصفير أسبوعي يدوي وأرشفة النقاط", 0, -wMins);
         }
 
         saveAndSync();
         showToast(autoMode ? "بدأ أسبوع جديد! تم حفظ الأسبوع الماضي وأُبقِيَ الاستريك فقط." : "تم تصفير الأسبوع وحفظه في السجل مع بقاء الاستريك!");
+      }
+
+      function hardResetAllData() {
+        const prevProfile = { ...state.profile };
+        const prevGoals = { ...state.goals };
+        const fresh = defaultState();
+        fresh.profile = prevProfile;
+        fresh.goals = prevGoals;
+        fresh.streakDays = 0;
+        fresh.lastActiveDay = todayISO();
+        fresh.pastWeeks = [];
+        fresh.spacedReviews = [];
+        state = fresh;
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.removeItem(LEGACY_STORAGE_KEY);
+          localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify([]));
+          localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify({ [myUid]: buildMemberRecord() }));
+        } catch (_) {}
+
+        roomPointsLogs = [];
+        roomFeedItems = [];
+        activeSprint = null;
+        saveAndSync();
+        showToast("تم التصفير الشامل وإعادة كل الساعات والنقاط إلى الصفر");
       }
 
       function checkAutomaticWeeklyReset() {
@@ -1406,14 +1445,14 @@
         return state.xp;
       }
 
-      function deductStudyMinutesSafely(minsToRemove, dateISO = todayISO(), wasMorning = null) {
+      function deductStudyMinutesSafely(minsToRemove, dateKey = todayISO(), wasMorning = null) {
         const cleanMins = Math.max(0, Math.round(Number(minsToRemove) || 0));
         if (cleanMins <= 0) return;
         if (state.studyMinutesByDay && typeof state.studyMinutesByDay === "object") {
-          if (state.studyMinutesByDay[dateISO] != null) {
-            const nextVal = Math.max(0, (Number(state.studyMinutesByDay[dateISO]) || 0) - cleanMins);
-            if (nextVal === 0) delete state.studyMinutesByDay[dateISO];
-            else state.studyMinutesByDay[dateISO] = nextVal;
+          if (state.studyMinutesByDay[dateKey] != null) {
+            const nextVal = Math.max(0, (Number(state.studyMinutesByDay[dateKey]) || 0) - cleanMins);
+            if (nextVal === 0) delete state.studyMinutesByDay[dateKey];
+            else state.studyMinutesByDay[dateKey] = nextVal;
           } else {
             let remaining = cleanMins;
             const days = Object.keys(state.studyMinutesByDay).sort().reverse();
@@ -1485,7 +1524,7 @@
         const ptsToRemove = Number(achItem?.points ?? ptsItem?.points ?? lecAchItem?.points ?? (parsedPtsMatch ? parsedPtsMatch[1] : 0)) || 0;
         const minsToRemove = Number(achItem?.minutes ?? ptsItem?.minutes ?? lecAchItem?.minutes ?? (parsedMinsMatch ? parsedMinsMatch[1] : 0)) || 0;
         const xpToRemove = Number(achItem?.xp ?? ptsItem?.xp ?? lecAchItem?.xp ?? (minsToRemove > 0 ? (Math.round((minsToRemove / 60) * 100) || 15) : ptsToRemove)) || 0;
-        const dateISO = achItem?.dateISO || ptsItem?.dateISO || lecAchItem?.dateISO || todayISO();
+        const dateKey = achItem?.dateISO || ptsItem?.dateISO || lecAchItem?.dateISO || todayISO();
         const label = achItem?.title || ptsItem?.reason || lecAchItem?.title || "إنجاز محذوف";
 
         if (resolvedGroupId) {
@@ -1498,7 +1537,7 @@
         if (criteria.lecAchId) state.lecturesAchievementsLog = (state.lecturesAchievementsLog || []).filter((l) => l.id !== criteria.lecAchId);
 
         if (ptsToRemove > 0) addPointsSafely(-ptsToRemove);
-        if (minsToRemove > 0) deductStudyMinutesSafely(minsToRemove, dateISO);
+        if (minsToRemove > 0) deductStudyMinutesSafely(minsToRemove, dateKey);
         if (xpToRemove > 0) addXpSafely(-xpToRemove);
 
         if (ptsToRemove > 0 || minsToRemove > 0) {
@@ -2655,7 +2694,7 @@
         for (let i = 0; i < 7; i++) {
           const d = new Date(start);
           d.setDate(start.getDate() + i);
-          const iso = d.toISOString().slice(0, 10);
+          const iso = formatLocalDateISO(d);
           const mins = Number(state.studyMinutesByDay[iso]) || 0;
           if (mins > maxMins) maxMins = mins;
           dayEntries.push({ label: dayLabels[i], mins });
@@ -2818,6 +2857,10 @@
 
       document.getElementById("weeklyResetNowBtn").addEventListener("click", () => {
         performWeeklyReset(false);
+      });
+
+      document.getElementById("hardResetAllBtn").addEventListener("click", () => {
+        hardResetAllData();
       });
 
       document.getElementById("clearAchievementsLogBtn").addEventListener("click", () => {
