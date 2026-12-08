@@ -1093,6 +1093,7 @@
       let sprintSyncTimer = null;
       let lastAutoStartedSprintId = null;
       let lastRewardedSprintId = null;
+      let currentSprintParticipation = null; // تتبع { sprintId, joinedAt, joinedRemainingSecs, joinedLate } لكل تحدٍ
       let permissionDeniedShown = false;
 
       let toastTimer = null;
@@ -2337,19 +2338,71 @@
 
       function awardSharedSprintCompletionToMe(sprintObj) {
         if (!sprintObj || !sprintObj.id || lastRewardedSprintId === sprintObj.id) return;
+        // احتساب مكافأة التحدي فقط إذا كان المستخدم متصلاً الآن وقت انتهاء التحدي
+        const currentlyOnline = !isPageClosing && document.visibilityState !== "hidden";
+        if (!currentlyOnline) {
+          return;
+        }
         lastRewardedSprintId = sprintObj.id;
-        const doneMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
+
+        const fullSprintMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
+        const sprintStartedAt = Number(sprintObj.startedAt) || Date.now();
+        const sprintEndAt = Number(sprintObj.endAt) || Number(sprintObj.finishedAt) || Date.now();
+        const effectiveFinishAt = Math.min(Date.now(), sprintEndAt);
+
+        const participation =
+          currentSprintParticipation && currentSprintParticipation.sprintId === sprintObj.id
+            ? currentSprintParticipation
+            : { sprintId: sprintObj.id, joinedAt: sprintStartedAt, joinedRemainingSecs: fullSprintMins * 60, joinedLate: false };
+
+        const joinedAtMs = Number(participation.joinedAt) || sprintStartedAt;
+        const isLateJoiner = Boolean(
+          participation.joinedLate || (joinedAtMs - sprintStartedAt) > 15000
+        );
+
+        if (isLateJoiner) {
+          // حساب الدقائق الفعلية التي قضاها الداخل متأخراً في التحدي مع مكافأة مشاركة متناسبة مع وقته
+          const joinedRemSecs = Number.isFinite(Number(participation.joinedRemainingSecs))
+            ? Number(participation.joinedRemainingSecs)
+            : Math.max(0, Math.floor((sprintEndAt - joinedAtMs) / 1000));
+          const currentRemSecs = Math.max(0, Math.floor((sprintEndAt - effectiveFinishAt) / 1000));
+          const participatedSecs = Math.max(0, joinedRemSecs - currentRemSecs);
+          const actualMins = participatedSecs > 0
+            ? Math.max(1, Math.min(fullSprintMins, Math.round(participatedSecs / 60)))
+            : Math.max(1, Math.min(fullSprintMins, Math.round(Math.max(1000, effectiveFinishAt - joinedAtMs) / 60000)));
+
+          const timePoints = calculatePointsForMinutes(actualMins);
+          const proportionalJoinBonus = Math.max(5, Math.round((actualMins / Math.max(1, fullSprintMins)) * 20));
+          const totalLatePoints = timePoints + proportionalJoinBonus;
+
+          addStudyMinutes(
+            actualMins,
+            `مشاركة متأخرة في التحدي الجماعي (${actualMins} دقيقة فعلية • ${timePoints} نقطة وقت + ${proportionalJoinBonus} مكافأة دخول متناسب)`,
+            {
+              type: "session",
+              tag: "Live",
+              customPoints: totalLatePoints
+            }
+          );
+          if (state.profile.currentTopic) scheduleSpacedReview(state.profile.currentTopic, "مشاركة متأخرة في تحدٍ");
+          playCheerSound("focus");
+          showToast(`⏱️ انضممت متأخراً: تم احتساب ${actualMins} دقيقة و +${totalLatePoints} نقطة (${timePoints} وقت + ${proportionalJoinBonus} مكافأة مشاركة).`);
+          currentSprintParticipation = null;
+          return;
+        }
+
         const bonus = 40;
-        const earnedPts = calculatePointsForMinutes(doneMins) + bonus;
+        const earnedPts = calculatePointsForMinutes(fullSprintMins) + bonus;
         state.sprintWins = (Number(state.sprintWins) || 0) + 1;
-        addStudyMinutes(doneMins, `إتمام التحدي الجماعي (${doneMins} د) + فوز (+${bonus} نقطة)`, {
+        addStudyMinutes(fullSprintMins, `إتمام التحدي الجماعي (${fullSprintMins} د) + فوز (+${bonus} نقطة)`, {
           type: "session",
           tag: "Live",
           customPoints: earnedPts
         });
         if (state.profile.currentTopic) scheduleSpacedReview(state.profile.currentTopic, "تحدي جماعي");
         playCheerSound("hype");
-        showToast(`🏆 اكتمل التحدي الجماعي! أُضيفت ${doneMins} دقيقة و +${earnedPts} نقطة لحسابك.`);
+        showToast(`🏆 اكتمل التحدي الجماعي! أُضيفت ${fullSprintMins} دقيقة و +${earnedPts} نقطة لحسابك.`);
+        currentSprintParticipation = null;
       }
 
       function getRemainingSprintSeconds(sprintObj = activeSprint) {
@@ -2365,6 +2418,18 @@
         const remSecs = getRemainingSprintSeconds(activeSprint);
         if (remSecs <= 0) return;
 
+        const nowMs = Date.now();
+        const sprintStartMs = Number(activeSprint.startedAt) || nowMs;
+        const isLate = (nowMs - sprintStartMs) > 15000;
+        if (!currentSprintParticipation || currentSprintParticipation.sprintId !== activeSprint.id) {
+          currentSprintParticipation = {
+            sprintId: activeSprint.id,
+            joinedAt: nowMs,
+            joinedRemainingSecs: remSecs,
+            joinedLate: isLate
+          };
+        }
+
         openSessionMode = false;
         finishOpenBtn.style.display = "none";
         clearInterval(timerId);
@@ -2374,7 +2439,7 @@
         timerMinutes = mins;
         secondsLeft = remSecs;
         timerStatusPill.className = "pill ok";
-        timerStatusPill.textContent = `تحدٍ جماعي نشط (${mins} د)`;
+        timerStatusPill.textContent = isLate ? `تحدٍ جماعي (انضمام متأخر • ${mins} د)` : `تحدٍ جماعي نشط (${mins} د)`;
         document.querySelectorAll(".preset-btn").forEach((b) => {
           b.classList.toggle("active", Number(b.dataset.mins) === mins);
         });
@@ -2382,7 +2447,11 @@
         startLocalTimerEngine(remSecs);
         if (showNotify) {
           playCheerSound("power");
-          showToast(`⚡ تم بدء ومزامنة مؤقت التحدي الجماعي (${mins} دقيقة) عندك!`);
+          showToast(
+            isLate
+              ? `⚡ تمت مزامنة التحدي — بما أنك دخلت متأخراً ستُحتسب نقاطك على قدر وقت مشاركتك الفعلي مع مكافأة مشاركة متناسبة.`
+              : `⚡ تم بدء ومزامنة مؤقت التحدي الجماعي (${mins} دقيقة) عندك!`
+          );
         }
       }
 
@@ -2470,6 +2539,18 @@
         const remSecs = getRemainingSprintSeconds(sprintObj);
         if (remSecs <= 0) return;
 
+        const nowMs = Date.now();
+        const sprintStartMs = Number(sprintObj.startedAt) || nowMs;
+        const isLate = (nowMs - sprintStartMs) > 15000;
+        if (!currentSprintParticipation || currentSprintParticipation.sprintId !== sprintObj.id) {
+          currentSprintParticipation = {
+            sprintId: sprintObj.id,
+            joinedAt: nowMs,
+            joinedRemainingSecs: remSecs,
+            joinedLate: isLate
+          };
+        }
+
         openSessionMode = false;
         finishOpenBtn.style.display = "none";
         clearInterval(timerId);
@@ -2479,7 +2560,7 @@
         timerMinutes = mins;
         secondsLeft = remSecs;
         timerStatusPill.className = "pill ok";
-        timerStatusPill.textContent = `تحدٍ جماعي نشط (${mins} د)`;
+        timerStatusPill.textContent = isLate ? `تحدٍ جماعي (انضمام متأخر • ${mins} د)` : `تحدٍ جماعي نشط (${mins} د)`;
         document.querySelectorAll(".preset-btn").forEach((b) => {
           b.classList.toggle("active", Number(b.dataset.mins) === mins);
         });
@@ -2621,6 +2702,12 @@
           endAt: nowTs + mins * 60 * 1000
         };
         lastAutoStartedSprintId = sprintObj.id;
+        currentSprintParticipation = {
+          sprintId: sprintObj.id,
+          joinedAt: nowTs,
+          joinedRemainingSecs: mins * 60,
+          joinedLate: false
+        };
         activeSprint = sprintObj;
         renderSprintBanner();
 
