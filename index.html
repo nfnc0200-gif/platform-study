@@ -620,6 +620,25 @@
       font-size: 0.8rem;
     }
 
+
+    .admin-control-box {
+      background: linear-gradient(135deg, rgba(251, 113, 133, 0.12), rgba(251, 191, 36, 0.1));
+      border: 1px solid rgba(251, 113, 133, 0.42);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .admin-member-select {
+      min-width: 155px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+    }
+    .admin-num-input {
+      width: 96px;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+    }
+
     @media (max-width: 980px) {
       .grid-main { grid-template-columns: 1fr; }
       .guide-grid, .honor-grid, .two-col-mini { grid-template-columns: 1fr; }
@@ -1049,6 +1068,27 @@
           </div>
           <div id="roomFeedList" class="room-feed">
             <div class="log-meta">لا توجد تفاعلات أو تشجيعات بعد في الغرفة.</div>
+          </div>
+
+          
+          <div id="roomAdminControlBox" class="admin-control-box" style="display:none;">
+            <div class="card-title-row" style="margin-bottom:6px;">
+              <strong style="color:#fda4af;font-size:0.88rem;">🛡️ تحكم المشرف في الأعضاء والنقاط (مخصص لـ UID الخاص بك)</strong>
+              <span class="pill danger">صلاحية كاملة</span>
+            </div>
+            <div class="form-row" style="margin-bottom:8px;">
+              <select id="adminTargetMemberSelect" class="input admin-member-select" aria-label="اختر العضو">
+                <option value="">اختر عضو الغرفة...</option>
+              </select>
+              <input id="adminDeductPointsInput" class="input admin-num-input" type="number" min="0" max="100000" placeholder="خصم نقاط" aria-label="خصم نقاط" />
+              <input id="adminDeductMinsInput" class="input admin-num-input" type="number" min="0" max="10000" placeholder="خصم دقائق" aria-label="خصم دقائق" />
+              <input id="adminAdjustReasonInput" class="input" type="text" maxlength="80" placeholder="السبب (مثلاً: حذف نقاط زائدة)" aria-label="سبب التعديل" />
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="adminApplyDeductBtn" type="button" class="btn btn-sm btn-danger">➖ تطبيق الخصم الآن</button>
+              <button id="adminZeroPointsBtn" type="button" class="btn btn-sm btn-warn">🔄 تصفير نقاط العضو</button>
+              <button id="adminRemoveMemberBtn" type="button" class="btn btn-sm btn-danger">🗑️ حذف العضو من الغرفة</button>
+            </div>
           </div>
 
           <div class="points-feed-box">
@@ -3042,6 +3082,10 @@
       }
 
       document.getElementById("startSprintBtn").addEventListener("click", () => {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 بدء التحدي الجماعي مقتصر على حسابك (UID) فقط");
+          return;
+        }
         if (activeSprint && activeSprint.status === "paused") {
           const remMs = Math.max(1000, Number(activeSprint.remainingMs) || ((Number(activeSprint.durationMins) || 60) * 60 * 1000));
           const nowTs = Date.now();
@@ -3096,6 +3140,10 @@
       });
 
       document.getElementById("pauseSprintBtn").addEventListener("click", () => {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 التحكم في التحدي الجماعي مقتصر على حسابك (UID) فقط");
+          return;
+        }
         if (!activeSprint || activeSprint.status !== "active") {
           showToast("لا يوجد تحدٍ جماعي نشط لإيقافه مؤقتاً");
           return;
@@ -3118,6 +3166,10 @@
       });
 
       document.getElementById("cancelSprintBtn").addEventListener("click", () => {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 إلغاء التحدي الجماعي مقتصر على حسابك (UID) فقط");
+          return;
+        }
         if (!activeSprint || (activeSprint.status !== "active" && activeSprint.status !== "paused")) {
           showToast("لا يوجد تحدٍ جماعي قائم لإلغائه");
           return;
@@ -4596,11 +4648,26 @@
       const _origWriteSprintToFirebase = writeSprintToFirebase;
       writeSprintToFirebase = function (sprintObj) {
         if (!isThisDeviceChallengeHost()) {
-          showToast("🔒 بدء والتحكم في التحدي الجماعي مقتصر على جهازك أنت فقط");
+          showToast("🔒 بدء التحدي الجماعي مقتصر على الـ UID الخاص بك فقط");
           return;
         }
         return _origWriteSprintToFirebase(sprintObj);
       };
+
+      // Hard-block any non-authorized UID from starting a group sprint even if called programmatically
+      const _origStartBtn = document.getElementById("startSprintBtn");
+      if (_origStartBtn) {
+        const origClickDescriptor = Object.getOwnPropertyDescriptor(_origStartBtn, "click");
+        const guardedStartHandler = function (ev) {
+          if (!isThisDeviceChallengeHost()) {
+            if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+            if (ev && typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+            showToast("🔒 مسموح ببدء تحدي السرعة من الـ UID الخاص بك فقط");
+            return false;
+          }
+        };
+        _origStartBtn.addEventListener("click", guardedStartHandler, true);
+      }
 
       const _origRenderSprintBanner = renderSprintBanner;
       renderSprintBanner = function () {
@@ -4636,6 +4703,307 @@
       }
 
       applyChallengeHostLockUI();
+
+
+      // --- Admin Control Over Members, Extra Points & Room Log ---
+      let dbAdminAdjRef = null;
+      const APPLIED_ADMIN_CMDS_KEY = "mozakra_applied_admin_cmds_v1_" + myUid;
+
+      function loadAppliedAdminCmdIds() {
+        try {
+          const raw = localStorage.getItem(APPLIED_ADMIN_CMDS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function markAdminCmdApplied(cmdId) {
+        if (!cmdId) return;
+        const list = loadAppliedAdminCmdIds();
+        if (!list.includes(cmdId)) {
+          list.push(cmdId);
+          try {
+            localStorage.setItem(APPLIED_ADMIN_CMDS_KEY, JSON.stringify(list.slice(-120)));
+          } catch (_) {}
+        }
+      }
+
+      function applyIncomingAdminCommand(cmd) {
+        if (!cmd || !cmd.cmdId || cmd.targetUid !== myUid) return;
+        const applied = loadAppliedAdminCmdIds();
+        if (applied.includes(cmd.cmdId)) return;
+        markAdminCmdApplied(cmd.cmdId);
+
+        const reason = String(cmd.reason || "تعديل من المشرف").trim();
+        if (cmd.action === "zero_points") {
+          const prevPts = Number(state.points) || 0;
+          state.points = 0;
+          if (Array.isArray(state.earnedPointsLog)) {
+            state.earnedPointsLog = [];
+          }
+          if (prevPts > 0) {
+            publishPointsChange(-prevPts, `تصفير النقاط بواسطة المشرف (${reason})`, 0, 0);
+          }
+          saveAndSync();
+          showToast(`⚠️ قام المشرف بتصفير نقاطك (${reason})`);
+          return;
+        }
+
+        const ptsDeduct = Math.max(0, Number(cmd.deductPoints) || 0);
+        const minsDeduct = Math.max(0, Number(cmd.deductMinutes) || 0);
+        const xpDeduct = Math.max(0, Number(cmd.deductXp) || (minsDeduct > 0 ? (Math.round((minsDeduct / 60) * 100) || 10) : ptsDeduct));
+
+        if (ptsDeduct > 0) addPointsSafely(-ptsDeduct);
+        if (minsDeduct > 0) deductStudyMinutesSafely(minsDeduct, todayISO());
+        if (xpDeduct > 0) addXpSafely(-xpDeduct);
+
+        if (ptsDeduct > 0 && Array.isArray(state.earnedPointsLog) && state.earnedPointsLog.length) {
+          let remPts = ptsDeduct;
+          state.earnedPointsLog = state.earnedPointsLog.filter((entry) => {
+            if (remPts <= 0) return true;
+            const ep = Number(entry.points) || 0;
+            if (ep <= remPts) {
+              remPts -= ep;
+              return false;
+            }
+            entry.points = Math.max(0, ep - remPts);
+            remPts = 0;
+            return true;
+          });
+        }
+
+        if (ptsDeduct > 0 || minsDeduct > 0) {
+          publishPointsChange(-ptsDeduct, `${reason}`, state.points, -minsDeduct);
+        }
+        saveAndSync();
+        showToast(`⚠️ تم خصم ${ptsDeduct} نقطة${minsDeduct > 0 ? " و " + minsDeduct + " دقيقة" : ""} (${reason})`);
+      }
+
+      function sendAdminCommandToMember(targetUid, payload) {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 التحكم في أعضاء ونقاط الغرفة متاح للـ UID الخاص بك فقط");
+          return;
+        }
+        if (!targetUid) {
+          showToast("اختر عضواً أولاً");
+          return;
+        }
+        const cmd = {
+          cmdId: "cmd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          targetUid,
+          byUid: myUid,
+          byName: state.profile.name,
+          ts: Date.now(),
+          ...payload
+        };
+
+        if (targetUid === myUid) {
+          applyIncomingAdminCommand(cmd);
+          return;
+        }
+
+        const memberObj = remoteMembers[targetUid] || null;
+        if (memberObj) {
+          const nextPts = payload.action === "zero_points"
+            ? 0
+            : Math.max(0, (Number(memberObj.points) || 0) - (Number(payload.deductPoints) || 0));
+          const nextMins = Math.max(0, (Number(memberObj.weeklyMinutes) || 0) - (Number(payload.deductMinutes) || 0));
+          memberObj.points = nextPts;
+          memberObj.weeklyMinutes = nextMins;
+          memberObj.weeklyHours = Number((nextMins / 60).toFixed(2));
+          renderLeaderboardAndHonor();
+        }
+
+        const adjPath = `study_rooms/${encodeURIComponent(currentRoom)}/admin_adjustments/${encodeURIComponent(targetUid)}`;
+        if (dbRoomRef) {
+          dbRoomRef.child("admin_adjustments").child(targetUid).set(cmd).catch(setFirebaseWriteErrorBadge);
+        } else {
+          fetch(buildRestUrl(adjPath), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(cmd)
+          }).catch(setFirebaseWriteErrorBadge);
+        }
+
+        if (memberObj && payload.action !== "remove_member") {
+          const remPts = payload.action === "zero_points"
+            ? (Number(memberObj.points) || 0)
+            : (Number(payload.deductPoints) || 0);
+          const remMins = Number(payload.deductMinutes) || 0;
+          const reasonTxt = payload.action === "zero_points"
+            ? `تصفير نقاط ${memberObj.name} (${payload.reason || "تعديل مشرف"})`
+            : `خصم ${remPts} نقطة من ${memberObj.name}${remMins > 0 ? " (" + remMins + " د)" : ""} — ${payload.reason || "حذف نقاط زائدة"}`;
+
+          const logEntry = {
+            id: "pl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            uid: targetUid,
+            userName: memberObj.name || "عضو",
+            delta: -remPts,
+            minutesDelta: -remMins,
+            totalWeekHours: Number((nextMins / 60).toFixed(1)),
+            reason: reasonTxt,
+            totalAfter: memberObj.points,
+            timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+            ts: Date.now()
+          };
+          roomPointsLogs = [logEntry, ...roomPointsLogs].slice(0, 40);
+          renderRoomPointsLog();
+          if (dbPointsLogRef) {
+            dbPointsLogRef.push(logEntry).catch(() => {});
+          }
+        }
+      }
+
+      function populateAdminMemberSelect() {
+        const box = document.getElementById("roomAdminControlBox");
+        const sel = document.getElementById("adminTargetMemberSelect");
+        if (!box || !sel) return;
+        if (!isThisDeviceChallengeHost()) {
+          box.style.display = "none";
+          return;
+        }
+        box.style.display = "block";
+        const prevVal = sel.value;
+        const membersArr = Object.values(remoteMembers || {}).filter((m) => m && m.uid);
+        const meRec = buildMemberRecord(!isPageClosing);
+        if (!membersArr.some((m) => m.uid === myUid)) membersArr.push(meRec);
+
+        sel.innerHTML = `<option value="">اختر عضو الغرفة...</option>` + membersArr
+          .map((m) => `<option value="${escapeHtml(m.uid)}">${escapeHtml(m.name || m.uid)} (${Number(m.points) || 0} ن)</option>`)
+          .join("");
+        if (prevVal && membersArr.some((m) => m.uid === prevVal)) {
+          sel.value = prevVal;
+        }
+      }
+
+      document.getElementById("adminApplyDeductBtn")?.addEventListener("click", () => {
+        const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
+        const pts = Math.max(0, parseInt(document.getElementById("adminDeductPointsInput")?.value || "0", 10) || 0);
+        const mins = Math.max(0, parseInt(document.getElementById("adminDeductMinsInput")?.value || "0", 10) || 0);
+        const reason = (document.getElementById("adminAdjustReasonInput")?.value || "").trim() || "حذف نقاط زائدة";
+        if (pts <= 0 && mins <= 0) {
+          showToast("أدخل عدد النقاط أو الدقائق المراد خصمها");
+          return;
+        }
+        sendAdminCommandToMember(targetUid, {
+          action: "deduct",
+          deductPoints: pts,
+          deductMinutes: mins,
+          reason
+        });
+        document.getElementById("adminDeductPointsInput").value = "";
+        document.getElementById("adminDeductMinsInput").value = "";
+        showToast(`تم إرسال أمر خصم ${pts} نقطة${mins > 0 ? " و " + mins + " دقيقة" : ""}`);
+      });
+
+      document.getElementById("adminZeroPointsBtn")?.addEventListener("click", () => {
+        const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
+        const reason = (document.getElementById("adminAdjustReasonInput")?.value || "").trim() || "تصفير النقاط";
+        sendAdminCommandToMember(targetUid, {
+          action: "zero_points",
+          deductPoints: 0,
+          deductMinutes: 0,
+          reason
+        });
+        showToast("تم إرسال أمر تصفير نقاط العضو");
+      });
+
+      document.getElementById("adminRemoveMemberBtn")?.addEventListener("click", () => {
+        const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
+        if (!targetUid) {
+          showToast("اختر عضواً لحذفه من الغرفة");
+          return;
+        }
+        if (targetUid === myUid) {
+          showToast("لا يمكنك حذف حسابك الرئيسي من هنا");
+          return;
+        }
+        delete remoteMembers[targetUid];
+        try {
+          localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(remoteMembers));
+        } catch (_) {}
+        if (dbMembersRef) {
+          dbMembersRef.child(targetUid).remove().catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(targetUid)}`), {
+            method: "DELETE"
+          }).catch(() => {});
+        }
+        renderLeaderboardAndHonor();
+        showToast("تم حذف العضو من قائمة الغرفة");
+      });
+
+      // Enhance renderRoomPointsLog so the admin UID can delete any extra points log entry and deduct its points on the member's account
+      const _origRenderRoomPointsLog = renderRoomPointsLog;
+      renderRoomPointsLog = function () {
+        _origRenderRoomPointsLog();
+        if (!isThisDeviceChallengeHost()) return;
+        const el = document.getElementById("roomPointsLogList");
+        if (!el || !roomPointsLogs.length) return;
+        const rows = el.querySelectorAll(".points-log-row");
+        const visibleItems = roomPointsLogs.slice(0, 20);
+        rows.forEach((rowEl, idx) => {
+          const item = visibleItems[idx];
+          if (!item || rowEl.querySelector("[data-admin-del-log]")) return;
+          const rightBox = rowEl.querySelector("div:last-child");
+          if (!rightBox) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn btn-sm btn-danger";
+          btn.setAttribute("data-admin-del-log", String(idx));
+          btn.textContent = "حذف وخصم";
+          btn.addEventListener("click", () => {
+            const d = Number(item.delta) || 0;
+            const minsVal = Number(item.minutesDelta) || 0;
+            const targetUid = item.uid || myUid;
+            roomPointsLogs = roomPointsLogs.filter((x) => x !== item);
+            try {
+              localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+            } catch (_) {}
+            renderRoomPointsLog();
+
+            if (d > 0 || minsVal > 0) {
+              sendAdminCommandToMember(targetUid, {
+                action: "deduct",
+                deductPoints: Math.max(0, d),
+                deductMinutes: Math.max(0, minsVal),
+                reason: `حذف حركة زائدة: ${item.reason || "نقاط"}`
+              });
+            }
+            showToast("تم حذف الحركة من السجل وإرسال الخصم للعضو");
+          });
+          rightBox.appendChild(btn);
+        });
+      };
+
+      const _origRenderLeaderboardAndHonor = renderLeaderboardAndHonor;
+      renderLeaderboardAndHonor = function () {
+        _origRenderLeaderboardAndHonor();
+        populateAdminMemberSelect();
+      };
+
+      // Listen for admin adjustment commands targeted to this device UID
+      const _origInitFirebaseRoom = initFirebaseRoom;
+      initFirebaseRoom = function (roomCode) {
+        _origInitFirebaseRoom(roomCode);
+        const db = getOrInitDatabase();
+        if (db) {
+          if (dbAdminAdjRef && typeof dbAdminAdjRef.off === "function") {
+            try { dbAdminAdjRef.off(); } catch (_) {}
+          }
+          dbAdminAdjRef = db.ref(`study_rooms/${roomCode}/admin_adjustments/${myUid}`);
+          dbAdminAdjRef.on("value", (snap) => {
+            const cmd = snap.val();
+            if (cmd && cmd.cmdId) {
+              applyIncomingAdminCommand(cmd);
+            }
+          }, () => {});
+        }
+      };
+
+      populateAdminMemberSelect();
 
       checkAutomaticWeeklyReset();
       renderTimerDisplay(false);
