@@ -4542,21 +4542,11 @@
       renderWinWall();
 
 
-      // --- Exclusive Group Challenge Host Lock (Only this device can start/control group sprints) ---
-      const HOST_DEVICE_TOKEN_KEY = "mozakra_group_challenge_host_token_v1";
-      const HOST_SECRET_TOKEN = "host_only_9f8a7b6c5d4e3f2a1b0c";
+      // --- Strict UID-Locked Group Challenge Host (Only UID LX6QrcRMKdbph603chKJAdSkbfy2 can control group sprints) ---
+      const AUTHORIZED_CHALLENGE_HOST_UID = "LX6QrcRMKdbph603chKJAdSkbfy2";
 
       function isThisDeviceChallengeHost() {
-        try {
-          let token = localStorage.getItem(HOST_DEVICE_TOKEN_KEY);
-          if (!token) {
-            localStorage.setItem(HOST_DEVICE_TOKEN_KEY, HOST_SECRET_TOKEN);
-            token = HOST_SECRET_TOKEN;
-          }
-          return token === HOST_SECRET_TOKEN;
-        } catch (_) {
-          return false;
-        }
+        return String(myUid || "").trim() === AUTHORIZED_CHALLENGE_HOST_UID;
       }
 
       const canControlGroupChallenge = isThisDeviceChallengeHost();
@@ -4573,11 +4563,12 @@
       }
 
       function applyChallengeHostLockUI() {
+        const allowed = isThisDeviceChallengeHost();
         const startBtn = document.getElementById("startSprintBtn");
         const pauseBtn = document.getElementById("pauseSprintBtn");
         const cancelBtn = document.getElementById("cancelSprintBtn");
         const durSel = document.getElementById("sprintMinutesSelect");
-        if (!canControlGroupChallenge) {
+        if (!allowed) {
           if (startBtn) {
             startBtn.disabled = true;
             startBtn.style.display = "none";
@@ -4594,12 +4585,17 @@
             durSel.disabled = true;
             durSel.style.display = "none";
           }
+        } else {
+          if (startBtn) startBtn.style.display = "inline-flex";
+          if (durSel) durSel.style.display = "inline-block";
+          if (pauseBtn) pauseBtn.style.display = "inline-flex";
+          if (cancelBtn) cancelBtn.style.display = "inline-flex";
         }
       }
 
       const _origWriteSprintToFirebase = writeSprintToFirebase;
       writeSprintToFirebase = function (sprintObj) {
-        if (!canControlGroupChallenge) {
+        if (!isThisDeviceChallengeHost()) {
           showToast("🔒 بدء والتحكم في التحدي الجماعي مقتصر على جهازك أنت فقط");
           return;
         }
@@ -4613,7 +4609,7 @@
       };
 
       const _startSprintBtnEl = document.getElementById("startSprintBtn");
-      if (_startSprintBtnEl && !canControlGroupChallenge) {
+      if (_startSprintBtnEl && !isThisDeviceChallengeHost()) {
         _startSprintBtnEl.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopImmediatePropagation();
@@ -4622,7 +4618,7 @@
       }
 
       const _pauseSprintBtnEl = document.getElementById("pauseSprintBtn");
-      if (_pauseSprintBtnEl && !canControlGroupChallenge) {
+      if (_pauseSprintBtnEl && !isThisDeviceChallengeHost()) {
         _pauseSprintBtnEl.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopImmediatePropagation();
@@ -4631,7 +4627,7 @@
       }
 
       const _cancelSprintBtnEl = document.getElementById("cancelSprintBtn");
-      if (_cancelSprintBtnEl && !canControlGroupChallenge) {
+      if (_cancelSprintBtnEl && !isThisDeviceChallengeHost()) {
         _cancelSprintBtnEl.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopImmediatePropagation();
