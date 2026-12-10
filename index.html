@@ -157,8 +157,9 @@
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       transition: transform 0.12s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
     }
-    .btn:hover { background: rgba(51, 65, 85, 0.88); border-color: rgba(148, 163, 184, 0.35); }
-    .btn:active { transform: scale(0.97); }
+    .btn:hover:not(:disabled) { background: rgba(51, 65, 85, 0.88); border-color: rgba(148, 163, 184, 0.35); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary {
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #050814; border: none; box-shadow: 0 6px 20px -6px rgba(56, 189, 248, 0.65);
@@ -174,7 +175,7 @@
     }
     .btn-sm { padding: 5px 10px; font-size: 0.77rem; border-radius: 8px; }
 
-    /* Solo Priority Banner & Toggle */
+    /* Solo priority bar for independent focus over group sprints */
     .solo-priority-bar {
       display: flex;
       align-items: center;
@@ -531,7 +532,7 @@
       </div>
 
       <div class="date-weather-group">
-        <button id="schoolPointsBtn" type="button" class="btn btn-sm btn-school" title="إضافة 50 نقطة للمدرسة فوراً">
+        <button id="schoolPointsBtn" type="button" class="btn btn-sm btn-school" title="إضافة +50 نقطة للمدرسة فوراً">
           🏫 المدرسة (+50 نقطة)
         </button>
         <button id="toggleGuideBtn" type="button" class="btn btn-sm btn-warn" aria-expanded="false" aria-controls="instructionsPanel">
@@ -570,11 +571,11 @@
       <div class="guide-grid">
         <div class="guide-item">
           <h3>🧘‍♂️ مؤقت لوحدي بأولوية قصوى</h3>
-          <p>فعّل وضع <strong>مؤقت لوحدي</strong> لأي شخص يريد البقاء بمفرده؛ له الأولوية الكاملة على المؤقت الجماعي ولا يقاطعه بدء التحدي الجماعي تلقائياً.</p>
+          <p>فعّل <strong>مؤقت لوحدي</strong> لأي شخص يريد البقاء بمفرده؛ له الأولوية الكاملة على المؤقت الجماعي ولا يقاطعه بدء التحدي الجماعي تلقائياً.</p>
         </div>
         <div class="guide-item">
           <h3>🏫 زر المدرسة (+50 نقطة)</h3>
-          <p>اضغط على زر <strong>المدرسة (+50 نقطة)</strong> لتسجيل حضور أو إنجاز مدرسي ومنحك <strong>+50 نقطة</strong> و <strong>+50 XP</strong> فوراً مع توثيقه في سجل النقاط والغرفة.</p>
+          <p>اضغط على <strong>المدرسة (+50 نقطة)</strong> لمنحك <strong>+50 نقطة</strong> و <strong>+50 XP</strong> فوراً مع تسجيل السبب في سجلاتك وفي الغرفة.</p>
         </div>
         <div class="guide-item">
           <h3>⏸️❌ إيقاف وإلغاء التحدي الجماعي</h3>
@@ -860,7 +861,7 @@
                   <option value="60" selected>60 دقيقة (50 نقطة + 40 فوز)</option>
                 </select>
                 <button id="startSprintBtn" type="button" class="btn btn-sm btn-primary">بدء التحدي</button>
-                <button id="pauseSprintBtn" type="button" class="btn btn-sm btn-warn">⏸️ إيقاف التحدي مؤقتاً</button>
+                <button id="pauseSprintBtn" type="button" class="btn btn-sm btn-warn">⏸️ إيقاف التحدي</button>
                 <button id="cancelSprintBtn" type="button" class="btn btn-sm btn-danger">❌ إلغاء التحدي</button>
               </div>
             </div>
@@ -992,7 +993,7 @@
 
       let cheerSoundEnabled = localStorage.getItem(CHEER_SOUND_PREF_KEY) !== "false";
       let guideOpen = localStorage.getItem(GUIDE_OPEN_PREF_KEY) === "true";
-      // وضع مؤقت لوحدي بأولوية قصوى على المؤقت الجماعي
+      // Solo timer mode has priority over group sprints when enabled
       let soloPriorityMode = localStorage.getItem(SOLO_PRIORITY_KEY) === "true";
       let isPageClosing = false;
 
@@ -1386,7 +1387,7 @@
         }
       }
 
-      // إضافة +50 نقطة للمدرسة فوراً
+      // Award +50 points and +50 XP for School
       function awardSchoolPoints() {
         const schoolPts = 50;
         const schoolXp = 50;
@@ -1400,7 +1401,7 @@
         publishPointsChange(schoolPts, reason, state.points, 0);
         playCheerSound("hype");
         saveAndSync();
-        showToast("🏫 أحسنت! تمت إضافة +50 نقطة للمدرسة بنجاح");
+        showToast("🏫 تم إضافة +50 نقطة للمدرسة بنجاح");
       }
 
       function performWeeklyReset(autoMode = false) {
@@ -1883,7 +1884,7 @@
           lastAutoStartedSprintId !== incomingSprint.id
         ) {
           lastAutoStartedSprintId = incomingSprint.id;
-          // إذا كان وضع "مؤقت لوحدي" مفعلاً، نعطي الأولوية لمؤقت لوحدي ولا نختطف مؤقت المستخدم تلقائياً
+          // Respect solo priority mode so group sprints do not override independent solo study
           if (soloPriorityMode) {
             showToast(`⚡ بدأ تحدٍ جماعي في الغرفة — مؤقتك "لوحدي" مستمر بأولوية قصوى`);
           } else {
@@ -2383,7 +2384,6 @@
         saveAndSync();
       });
 
-      // ربط أزرار المدرسة (+50 نقطة)
       document.getElementById("schoolPointsBtn").addEventListener("click", awardSchoolPoints);
       document.getElementById("schoolTimerBonusBtn").addEventListener("click", awardSchoolPoints);
       document.querySelectorAll("[data-school-quick]").forEach((btn) => {
@@ -2564,7 +2564,6 @@
         const remSecs = getRemainingSprintSeconds(activeSprint);
         if (remSecs <= 0) return;
 
-        // عند المزامنة اليدوية مع التحدي الجماعي يخرج المستخدم من وضع عزل الأولوية القصوى
         soloPriorityMode = false;
         syncSoloPriorityUI();
 
@@ -2858,7 +2857,6 @@
       }
 
       document.getElementById("startSprintBtn").addEventListener("click", () => {
-        // إذا كان التحدي متوقفاً مؤقتاً نستأنفه من الوقت المتبقي، وإلا نبدأ تحدياً جديداً
         if (activeSprint && activeSprint.status === "paused") {
           const remMs = Math.max(1000, Number(activeSprint.remainingMs) || ((Number(activeSprint.durationMins) || 60) * 60 * 1000));
           const nowTs = Date.now();
@@ -2912,7 +2910,6 @@
         }
       });
 
-      // زر إيقاف التحدي الجماعي مؤقتاً
       document.getElementById("pauseSprintBtn").addEventListener("click", () => {
         if (!activeSprint || activeSprint.status !== "active") {
           showToast("لا يوجد تحدٍ جماعي نشط لإيقافه مؤقتاً");
@@ -2932,10 +2929,9 @@
         renderSprintBanner();
         writeSprintToFirebase(pausedObj);
         pushRoomEvent(`⏸️ ${state.profile.name} أوقف التحدي الجماعي مؤقتاً (${Math.ceil(remSecs / 60)} د متبقية).`, "sprint_pause");
-        showToast("⏸️ تم إيقاف التحدي الجماعي مؤقتاً وتحديث حالته في الغرفة");
+        showToast("⏸️ تم إيقاف التحدي الجماعي وتحديث حالته في الغرفة");
       });
 
-      // زر إلغاء التحدي الجماعي
       document.getElementById("cancelSprintBtn").addEventListener("click", () => {
         if (!activeSprint || (activeSprint.status !== "active" && activeSprint.status !== "paused")) {
           showToast("لا يوجد تحدٍ جماعي قائم لإلغائه");
@@ -3893,9 +3889,38 @@
           .join("");
       }
 
+      function formatRelativeLastSeen(updatedAtVal) {
+        const ts = Number(updatedAtVal);
+        if (!Number.isFinite(ts) || ts <= 0) return "";
+        const diffMs = Math.max(0, Date.now() - ts);
+        const totalSecs = Math.floor(diffMs / 1000);
+        if (totalSecs < 60) return "أقل من دقيقة";
+
+        const mins = Math.floor(totalSecs / 60);
+        if (mins === 1) return "منذ دقيقة";
+        if (mins === 2) return "منذ دقيقتين";
+        if (mins <= 10) return `منذ ${mins} دقائق`;
+        if (mins < 60) return `منذ ${mins} دقيقة`;
+
+        const hrs = Math.floor(mins / 60);
+        if (hrs === 1) return "منذ ساعة";
+        if (hrs === 2) return "منذ ساعتين";
+        if (hrs <= 10) return `منذ ${hrs} ساعات`;
+        if (hrs < 24) return `منذ ${hrs} ساعة`;
+
+        const days = Math.floor(hrs / 24);
+        if (days === 1) return "منذ يوم";
+        if (days === 2) return "منذ يومين";
+        if (days <= 10) return `منذ ${days} أيام`;
+        return `منذ ${days} يوم`;
+      }
+
       function formatOnlineBadge(m) {
         if (!isMemberCurrentlyOnline(m)) {
-          return `<span class="pill">⚫ غير متصل</span>`;
+          const lastSeenStr = formatRelativeLastSeen(m?.updatedAt);
+          return lastSeenStr
+            ? `<span class="pill">⚫ غير متصل • آخر ظهور: ${escapeHtml(lastSeenStr)}</span>`
+            : `<span class="pill">⚫ غير متصل</span>`;
         }
         const soloTag = m.soloMode ? ` • 🧘‍♂️ لوحده` : "";
         const topic = m.currentTopic ? ` • ${escapeHtml(m.currentTopic)}` : "";
@@ -4014,6 +4039,12 @@
       renderTimerDisplay(false);
       renderAll();
       initFirebaseRoom(currentRoom);
+
+      setInterval(() => {
+        if (!isPageClosing) {
+          renderLeaderboardAndHonor();
+        }
+      }, 30000);
     })();
   </script>
 </body>
