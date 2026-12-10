@@ -495,6 +495,131 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+
+    /* Time-of-Day Ambience */
+    body.ambience-morning {
+      --bg-0: #0c192c;
+      --bg-1: #13294b;
+      --accent: #38bdf8;
+      --accent-2: #fbbf24;
+    }
+    body.ambience-afternoon {
+      --bg-0: #091526;
+      --bg-1: #112540;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+    }
+    body.ambience-evening {
+      --bg-0: #140f26;
+      --bg-1: #23173d;
+      --accent: #f472b6;
+      --accent-2: #818cf8;
+    }
+    body.ambience-night {
+      --bg-0: #050811;
+      --bg-1: #090e1d;
+      --accent: #818cf8;
+      --accent-2: #38bdf8;
+    }
+
+    .ambience-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(6, 9, 19, 0.58);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      font-size: 0.8rem;
+    }
+
+    /* Growing Scene / Progress Visual */
+    .growing-scene-box {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(56, 189, 248, 0.1));
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .scene-stage {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .beacon-tower {
+      width: 48px;
+      height: 78px;
+      border-radius: 14px;
+      background: rgba(6, 9, 19, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column-reverse;
+      padding: 4px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .beacon-seg {
+      flex: 1;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.14);
+      transition: all 0.35s ease;
+    }
+    .beacon-seg.lit {
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.65);
+    }
+
+    /* Daily Study Boost Card (Higher Rewards) */
+    .daily-boost-box {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(129, 140, 248, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .boost-reward-tag {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: rgba(251, 191, 36, 0.22);
+      color: #fde047;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    /* Win Wall */
+    .win-wall-box {
+      background: rgba(6, 9, 19, 0.62);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .win-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 155px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .win-card-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      font-size: 0.8rem;
+    }
+
     @media (max-width: 980px) {
       .grid-main { grid-template-columns: 1fr; }
       .guide-grid, .honor-grid, .two-col-mini { grid-template-columns: 1fr; }
@@ -560,6 +685,20 @@
         </div>
       </div>
     </header>
+    <div id="ambienceBar" class="ambience-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="ambienceLabel">🌗 أجواء الغرفة: جاري الضبط تلقائياً...</span>
+        <span class="pill" id="ambienceModeBadge">تلقائي حسب الوقت</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm ambience-preset-btn" data-amb="auto">تلقائي</button>
+        <button type="button" class="btn btn-sm ambience-preset-btn" data-amb="morning">☀️ صباح مشرق</button>
+        <button type="button" class="btn btn-sm ambience-preset-btn" data-amb="afternoon">🌤️ بعد الظهر</button>
+        <button type="button" class="btn btn-sm ambience-preset-btn" data-amb="evening">🌇 مساء هادئ</button>
+        <button type="button" class="btn btn-sm ambience-preset-btn" data-amb="night">🌌 ليل عميق</button>
+      </div>
+    </div>
+
 
     <section id="instructionsPanel" class="guide-panel" aria-label="دليل وتعليمات استخدام الموقع">
       <div class="card-title-row" style="margin-bottom:4px;">
@@ -665,6 +804,7 @@
             <button id="finishNowBtn" type="button" class="btn btn-good">🏁 إنهاء وتحويل لنقاط</button>
             <button id="finishOpenBtn" type="button" class="btn btn-good" style="display:none;">إنهاء وحفظ الجلسة المفتوحة</button>
             <button id="resetTimerBtn" type="button" class="btn">إعادة ضبط</button>
+            <button id="quickStudyBreakBtn" type="button" class="btn btn-warn">🔄 تبديل: مذاكرة / راحة</button>
             <button id="schoolTimerBonusBtn" type="button" class="btn btn-school">🏫 المدرسة (+50 نقطة)</button>
           </div>
 
@@ -731,6 +871,39 @@
             <div class="stat-tile">
               <div class="stat-label">مقارنة بالأسبوع الماضي</div>
               <div id="statPeriodCompare" class="stat-val" style="font-size:0.95rem;">0.0 س</div>
+            </div>
+          </div>
+
+                    <div id="dailyBoostBox" class="daily-boost-box">
+            <div class="card-title-row" style="margin-bottom:4px;">
+              <strong style="color:#fde047;font-size:0.9rem;">🎴 بطاقة "حظ اليوم" الدراسية (جوائز مضاعفة)</strong>
+              <span id="dailyBoostStatusPill" class="pill gold">متاحة اليوم</span>
+            </div>
+            <div id="dailyBoostDesc" class="log-meta">اسحب بطاقتك اليومية مرة واحدة للحصول على ميزة وجائزة نقاط كبيرة لليوم!</div>
+            <div id="dailyBoostRewardBadge" class="boost-reward-tag" style="display:none;"></div>
+            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="drawDailyBoostBtn" type="button" class="btn btn-sm btn-primary">🎲 اسحب بطاقة حظ اليوم</button>
+              <button id="claimDailyBoostBtn" type="button" class="btn btn-sm btn-good" style="display:none;">🎁 تحصيل جائزة البطاقة</button>
+            </div>
+          </div>
+
+          <div id="growingSceneBox" class="growing-scene-box">
+            <div class="card-title-row" style="margin-bottom:2px;">
+              <strong style="color:var(--good);font-size:0.88rem;">🌱 تأثير "تراكم الإنجاز" على المشهد</strong>
+              <span id="growingScenePctPill" class="pill ok">0% توهج</span>
+            </div>
+            <div class="scene-stage">
+              <div id="beaconTower" class="beacon-tower" aria-label="برج تراكم الإنجاز">
+                <div class="beacon-seg"></div>
+                <div class="beacon-seg"></div>
+                <div class="beacon-seg"></div>
+                <div class="beacon-seg"></div>
+                <div class="beacon-seg"></div>
+              </div>
+              <div style="flex:1;">
+                <div id="growingSceneTitle" style="font-weight:800;font-size:0.86rem;">بذرة البداية — ابدأ أول جلسة أو مهمة لتضيء البرج</div>
+                <div id="growingSceneSub" class="log-meta" style="margin-top:3px;">يتوهج المشهد تدريجياً مع كل جلسة أو مهمة أو جزء محاضرة تنجزه اليوم.</div>
+              </div>
             </div>
           </div>
 
@@ -908,6 +1081,18 @@
             <span id="onlineCountPill" class="pill ok">1 متصل الآن</span>
           </div>
           <div id="leaderboardList" class="leaderboard-list"></div>
+
+                    <div id="winWallBox" class="win-wall-box">
+            <div class="card-title-row" style="margin-bottom:4px;">
+              <strong style="color:var(--good);font-size:0.88rem;">🏅 حائط "لحظات الفوز"</strong>
+              <span class="pill ok">طاقة إيجابية</span>
+            </div>
+            <form id="winWallForm" class="form-row" style="margin-bottom:6px;">
+              <input id="winWallInput" class="input" type="text" maxlength="80" placeholder="سجّل لحظة فوز (مثال: ختمت فصل صعب أو أطول جلسة)..." />
+              <button type="submit" class="btn btn-sm btn-good">+ إضافة</button>
+            </form>
+            <div id="winWallList" class="win-chips"></div>
+          </div>
 
           <div class="two-col-mini">
             <div class="mini-box">
@@ -4034,6 +4219,327 @@
         renderRoomFeed();
         renderRoomPointsLog();
       }
+
+
+      // --- Guard against phantom 90-point group sprint award on device open/join ---
+      const GUARD_NO_AUTO_90_KEY = "mozakra_guard_no_auto_90_v1_" + myUid;
+      if (!localStorage.getItem(GUARD_NO_AUTO_90_KEY)) {
+        localStorage.setItem(GUARD_NO_AUTO_90_KEY, "1");
+        if (Array.isArray(state.earnedPointsLog)) {
+          state.earnedPointsLog = state.earnedPointsLog.filter((item) => {
+            const r = String(item?.reason || "");
+            const isPhantomSprint90 = (Number(item?.points) === 90) && (r.includes("تحدي") || r.includes("Sprint") || r.includes("جماعي"));
+            if (isPhantomSprint90) {
+              addPointsSafely(-90);
+              return false;
+            }
+            return true;
+          });
+        }
+      }
+
+      // Wrap awardSharedSprintCompletionToMe to ensure it only runs after an explicit live sprint completion in this session
+      const _origAwardSprint = awardSharedSprintCompletionToMe;
+      awardSharedSprintCompletionToMe = function (sprintObj) {
+        if (!sprintObj || !sprintObj.id) return;
+        const wasEngagedHere = (lastAutoStartedSprintId === sprintObj.id) || (currentSprintParticipation && currentSprintParticipation.sprintId === sprintObj.id);
+        if (!wasEngagedHere) return;
+        return _origAwardSprint(sprintObj);
+      };
+
+      // --- 1. Time-of-Day Ambience ---
+      const AMBIENCE_PREF_KEY = "mozakra_ambience_mode_v1_" + myUid;
+      let ambienceMode = localStorage.getItem(AMBIENCE_PREF_KEY) || "auto";
+
+      function detectAutoAmbience() {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 12) return { key: "morning", label: "☀️ الصباح المشرق" };
+        if (h >= 12 && h < 17) return { key: "afternoon", label: "🌤️ بعد الظهر" };
+        if (h >= 17 && h < 21) return { key: "evening", label: "🌇 المساء الهادئ" };
+        return { key: "night", label: "🌌 الليل العميق" };
+      }
+
+      function applyAmbience() {
+        document.body.classList.remove("ambience-morning", "ambience-afternoon", "ambience-evening", "ambience-night");
+        const badge = document.getElementById("ambienceModeBadge");
+        const labelEl = document.getElementById("ambienceLabel");
+        const autoInfo = detectAutoAmbience();
+        const activeKey = ambienceMode === "auto" ? autoInfo.key : ambienceMode;
+        document.body.classList.add("ambience-" + activeKey);
+
+        const namesMap = {
+          morning: "☀️ الصباح المشرق",
+          afternoon: "🌤️ بعد الظهر",
+          evening: "🌇 المساء الهادئ",
+          night: "🌌 الليل العميق"
+        };
+        if (labelEl) labelEl.textContent = `🌗 أجواء الغرفة: ${namesMap[activeKey] || autoInfo.label}`;
+        if (badge) badge.textContent = ambienceMode === "auto" ? "تلقائي حسب الوقت" : "تخصيص يدوي";
+
+        document.querySelectorAll(".ambience-preset-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.amb === ambienceMode);
+        });
+      }
+
+      document.querySelectorAll(".ambience-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ambienceMode = btn.dataset.amb || "auto";
+          localStorage.setItem(AMBIENCE_PREF_KEY, ambienceMode);
+          applyAmbience();
+        });
+      });
+      applyAmbience();
+      setInterval(() => {
+        if (ambienceMode === "auto") applyAmbience();
+      }, 60000);
+
+      // --- 2. Daily Study Boost (Higher Rewards, Once Per Day) ---
+      const DAILY_BOOST_KEY = "mozakra_daily_boost_v1_" + myUid;
+      const BOOST_POOL = [
+        {
+          id: "b_double_40",
+          title: "مضاعفة كبرى لأول جلسة 40+ دقيقة (+120 نقطة فورية)",
+          rewardText: "جائزة فورية: +120 نقطة و +100 XP",
+          points: 120,
+          xp: 100
+        },
+        {
+          id: "b_chunks_rush",
+          title: "تحدي إنهاء 3 أجزاء من محاضرة (+110 نقطة جائزة)",
+          rewardText: "جائزة فورية: +110 نقطة و +90 XP",
+          points: 110,
+          xp: 90
+        },
+        {
+          id: "b_long_break_bonus",
+          title: "راحة إضافية 10 دقائق بعد جلسة طويلة + مكافأة (+100 نقطة)",
+          rewardText: "جائزة فورية: +100 نقطة و +85 XP",
+          points: 100,
+          xp: 85
+        },
+        {
+          id: "b_streak_surge",
+          title: "دفعة تركيز ذهبية لليوم (+130 نقطة)",
+          rewardText: "جائزة فورية: +130 نقطة و +110 XP",
+          points: 130,
+          xp: 110
+        }
+      ];
+
+      function loadDailyBoost() {
+        try {
+          const raw = localStorage.getItem(DAILY_BOOST_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.dateISO === todayISO()) return parsed;
+          return null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function renderDailyBoost() {
+        const descEl = document.getElementById("dailyBoostDesc");
+        const pillEl = document.getElementById("dailyBoostStatusPill");
+        const badgeEl = document.getElementById("dailyBoostRewardBadge");
+        const drawBtn = document.getElementById("drawDailyBoostBtn");
+        const claimBtn = document.getElementById("claimDailyBoostBtn");
+        if (!descEl || !drawBtn || !claimBtn) return;
+
+        const curBoost = loadDailyBoost();
+        if (!curBoost) {
+          pillEl.className = "pill gold";
+          pillEl.textContent = "متاحة اليوم";
+          descEl.textContent = "اسحب بطاقتك اليومية مرة واحدة للحصول على ميزة وجائزة نقاط كبيرة لليوم!";
+          badgeEl.style.display = "none";
+          drawBtn.disabled = false;
+          drawBtn.textContent = "🎲 اسحب بطاقة حظ اليوم";
+          claimBtn.style.display = "none";
+          return;
+        }
+
+        descEl.textContent = curBoost.title;
+        badgeEl.textContent = curBoost.rewardText;
+        badgeEl.style.display = "inline-block";
+        drawBtn.disabled = true;
+        drawBtn.textContent = "تم سحب بطاقة اليوم";
+
+        if (curBoost.claimed) {
+          pillEl.className = "pill ok";
+          pillEl.textContent = "تم تحصيل الجائزة ✓";
+          claimBtn.style.display = "none";
+        } else {
+          pillEl.className = "pill warn";
+          pillEl.textContent = "جاهزة للتحصيل";
+          claimBtn.style.display = "inline-flex";
+        }
+      }
+
+      document.getElementById("drawDailyBoostBtn")?.addEventListener("click", () => {
+        if (loadDailyBoost()) {
+          showToast("لقد سحبت بطاقة حظ اليوم بالفعل — تتجدد غداً");
+          return;
+        }
+        const picked = BOOST_POOL[Math.floor(Math.random() * BOOST_POOL.length)];
+        const record = {
+          dateISO: todayISO(),
+          id: picked.id,
+          title: picked.title,
+          rewardText: picked.rewardText,
+          points: picked.points,
+          xp: picked.xp,
+          claimed: false
+        };
+        localStorage.setItem(DAILY_BOOST_KEY, JSON.stringify(record));
+        renderDailyBoost();
+        showToast("🎲 تم سحب بطاقة حظ اليوم! يمكنك تحصيل جائزتها الكبرى الآن");
+      });
+
+      document.getElementById("claimDailyBoostBtn")?.addEventListener("click", () => {
+        const curBoost = loadDailyBoost();
+        if (!curBoost || curBoost.claimed) return;
+        curBoost.claimed = true;
+        localStorage.setItem(DAILY_BOOST_KEY, JSON.stringify(curBoost));
+
+        const pts = Number(curBoost.points) || 100;
+        const xpVal = Number(curBoost.xp) || 85;
+        updateStreakOnActivity();
+        addPointsSafely(pts);
+        addXpSafely(xpVal);
+        const reason = `جائزة بطاقة حظ اليوم: ${curBoost.title}`;
+        const groupId = logAchievement(reason, "boost", pts, 0, "Live", xpVal);
+        recordEarnedPoints(pts, reason, "boost", { groupId, xp: xpVal });
+        recordLectureOrAchievement(`${reason} (+${pts} نقطة)`, "achievement", "بطاقة حظ", { groupId, points: pts, xp: xpVal });
+        publishPointsChange(pts, reason, state.points, 0);
+        playCheerSound("hype");
+        saveAndSync();
+        renderDailyBoost();
+        showToast(`🎁 مبروك! تم تحصيل +${pts} نقطة من بطاقة حظ اليوم`);
+      });
+
+      // --- 3. Growing Scene / Progress Visual ---
+      function renderGrowingScene() {
+        const tower = document.getElementById("beaconTower");
+        const pctPill = document.getElementById("growingScenePctPill");
+        const titleEl = document.getElementById("growingSceneTitle");
+        const subEl = document.getElementById("growingSceneSub");
+        if (!tower || !pctPill || !titleEl || !subEl) return;
+
+        const todayMins = getTodayMinutes(state);
+        const todayAchs = (state.achievements || []).filter((a) => a.dateISO === todayISO()).length;
+        const score = Math.min(100, Math.round((todayMins / 180) * 70 + Math.min(30, todayAchs * 10)));
+        const litCount = Math.min(5, Math.ceil((score / 100) * 5));
+
+        const segs = tower.querySelectorAll(".beacon-seg");
+        segs.forEach((seg, idx) => {
+          seg.classList.toggle("lit", idx < litCount && score > 0);
+        });
+
+        pctPill.textContent = `${score}% توهج`;
+        if (score >= 85) {
+          titleEl.textContent = "🌟 البرج يتوهج بأقصى طاقة — إنجاز استثنائي اليوم!";
+        } else if (score >= 50) {
+          titleEl.textContent = "⚡ المشهد ينمو بقوة — استمر على هذا النسق الرائع";
+        } else if (score > 0) {
+          titleEl.textContent = "🌱 بداية مضيئة — كل جلسة أو مهمة ترفع وهج المشهد";
+        } else {
+          titleEl.textContent = "بذرة البداية — ابدأ أول جلسة أو مهمة لتضيء البرج";
+        }
+        subEl.textContent = `إنجاز اليوم: ${todayMins} دقيقة مذاكرة • ${todayAchs} إنجازات مسجلة.`;
+      }
+
+      // --- 4. Win Wall ---
+      if (!Array.isArray(state.winWall)) {
+        state.winWall = [
+          { id: "ww_init_1", text: "بداية قوية على لوحة مذاكرة 🎯", timeStr: "اليوم" }
+        ];
+      }
+
+      function renderWinWall() {
+        const listEl = document.getElementById("winWallList");
+        if (!listEl) return;
+        const wins = Array.isArray(state.winWall) ? state.winWall : [];
+        if (!wins.length) {
+          listEl.innerHTML = `<div class="log-meta">أضف أول لحظة فوز أو رقم قياسي لتزيين الحائط.</div>`;
+          return;
+        }
+        listEl.innerHTML = wins
+          .slice(0, 20)
+          .map((w) => `
+            <div class="win-card-item">
+              <span>🏆 <strong>${escapeHtml(w.text || "")}</strong> <span class="log-meta">(${escapeHtml(w.timeStr || "")})</span></span>
+              <button type="button" class="btn btn-sm btn-danger" data-del-win="${escapeHtml(w.id)}">✕</button>
+            </div>
+          `)
+          .join("");
+
+        listEl.querySelectorAll("[data-del-win]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.winWall = (state.winWall || []).filter((x) => x.id !== btn.dataset.delWin);
+            saveAndSync();
+          });
+        });
+      }
+
+      document.getElementById("winWallForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("winWallInput");
+        const txt = (inp?.value || "").trim();
+        if (!txt) return;
+        if (!Array.isArray(state.winWall)) state.winWall = [];
+        state.winWall.unshift({
+          id: "ww_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          text: txt,
+          timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+        });
+        inp.value = "";
+        playCheerSound("hype");
+        pushRoomEvent(`🏆 لحظة فوز جديدة أضافها ${state.profile.name}: ${txt}`, "win_wall");
+        saveAndSync();
+        showToast("🏆 تمت إضافة لحظة الفوز إلى الحائط!");
+      });
+
+      // --- 5. Quick Study / Break Toggle with Gap Logging ---
+      let lastSwitchTimestamp = Date.now();
+      let currentFocusBreakMode = "study"; // "study" | "break"
+
+      document.getElementById("quickStudyBreakBtn")?.addEventListener("click", () => {
+        const now = Date.now();
+        const diffSecs = Math.max(1, Math.round((now - lastSwitchTimestamp) / 1000));
+        const diffMins = Math.max(1, Math.round(diffSecs / 60));
+        const diffFormatted = diffSecs < 60 ? `${diffSecs} ثانية` : `${diffMins} دقيقة`;
+        lastSwitchTimestamp = now;
+
+        if (currentFocusBreakMode === "study") {
+          currentFocusBreakMode = "break";
+          setPresetMinutes(5);
+          startLocalTimerEngine(5 * 60);
+          const logMsg = `تبديل سريع: من (مذاكرة) إلى (راحة) — الفارق الزمني المسجل: ${diffFormatted}`;
+          logAchievement(logMsg, "switch", 0, 0, "Live", 0);
+          recordLectureOrAchievement(logMsg, "achievement", `فارق ${diffFormatted}`);
+          showToast(`☕ تم الانتقال للراحة (5 د) وتسجيل الفارق: ${diffFormatted}`);
+        } else {
+          currentFocusBreakMode = "study";
+          setPresetMinutes(25);
+          startLocalTimerEngine(25 * 60);
+          const logMsg = `تبديل سريع: من (راحة) إلى (مذاكرة) — الفارق الزمني المسجل: ${diffFormatted}`;
+          logAchievement(logMsg, "switch", 0, 0, "Live", 0);
+          recordLectureOrAchievement(logMsg, "achievement", `فارق ${diffFormatted}`);
+          showToast(`🎯 تم الانتقال للمذاكرة (25 د) وتسجيل الفارق: ${diffFormatted}`);
+        }
+        saveAndSync();
+      });
+
+      const _origRenderAll = renderAll;
+      renderAll = function () {
+        _origRenderAll();
+        renderDailyBoost();
+        renderGrowingScene();
+        renderWinWall();
+      };
+      renderDailyBoost();
+      renderGrowingScene();
+      renderWinWall();
 
       checkAutomaticWeeklyReset();
       renderTimerDisplay(false);
