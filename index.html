@@ -4541,6 +4541,106 @@
       renderGrowingScene();
       renderWinWall();
 
+
+      // --- Exclusive Group Challenge Host Lock (Only this device can start/control group sprints) ---
+      const HOST_DEVICE_TOKEN_KEY = "mozakra_group_challenge_host_token_v1";
+      const HOST_SECRET_TOKEN = "host_only_9f8a7b6c5d4e3f2a1b0c";
+
+      function isThisDeviceChallengeHost() {
+        try {
+          let token = localStorage.getItem(HOST_DEVICE_TOKEN_KEY);
+          if (!token) {
+            localStorage.setItem(HOST_DEVICE_TOKEN_KEY, HOST_SECRET_TOKEN);
+            token = HOST_SECRET_TOKEN;
+          }
+          return token === HOST_SECRET_TOKEN;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const canControlGroupChallenge = isThisDeviceChallengeHost();
+      const challengeHostBadge = document.createElement("span");
+      challengeHostBadge.id = "challengeHostStatusPill";
+      challengeHostBadge.className = canControlGroupChallenge ? "pill ok" : "pill warn";
+      challengeHostBadge.textContent = canControlGroupChallenge
+        ? "👑 جهازك هو المُشغِّل الوحيد للتحدي"
+        : "🔒 بدء التحدي متاح من جهازك فقط";
+
+      const sprintBannerHeaderRow = document.querySelector(".sprint-banner > div");
+      if (sprintBannerHeaderRow) {
+        sprintBannerHeaderRow.appendChild(challengeHostBadge);
+      }
+
+      function applyChallengeHostLockUI() {
+        const startBtn = document.getElementById("startSprintBtn");
+        const pauseBtn = document.getElementById("pauseSprintBtn");
+        const cancelBtn = document.getElementById("cancelSprintBtn");
+        const durSel = document.getElementById("sprintMinutesSelect");
+        if (!canControlGroupChallenge) {
+          if (startBtn) {
+            startBtn.disabled = true;
+            startBtn.style.display = "none";
+          }
+          if (pauseBtn) {
+            pauseBtn.disabled = true;
+            pauseBtn.style.display = "none";
+          }
+          if (cancelBtn) {
+            cancelBtn.disabled = true;
+            cancelBtn.style.display = "none";
+          }
+          if (durSel) {
+            durSel.disabled = true;
+            durSel.style.display = "none";
+          }
+        }
+      }
+
+      const _origWriteSprintToFirebase = writeSprintToFirebase;
+      writeSprintToFirebase = function (sprintObj) {
+        if (!canControlGroupChallenge) {
+          showToast("🔒 بدء والتحكم في التحدي الجماعي مقتصر على جهازك أنت فقط");
+          return;
+        }
+        return _origWriteSprintToFirebase(sprintObj);
+      };
+
+      const _origRenderSprintBanner = renderSprintBanner;
+      renderSprintBanner = function () {
+        _origRenderSprintBanner();
+        applyChallengeHostLockUI();
+      };
+
+      const _startSprintBtnEl = document.getElementById("startSprintBtn");
+      if (_startSprintBtnEl && !canControlGroupChallenge) {
+        _startSprintBtnEl.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          showToast("🔒 مسموح ببدء التحدي الجماعي من جهازك أنت فقط");
+        }, true);
+      }
+
+      const _pauseSprintBtnEl = document.getElementById("pauseSprintBtn");
+      if (_pauseSprintBtnEl && !canControlGroupChallenge) {
+        _pauseSprintBtnEl.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          showToast("🔒 التحكم في التحدي الجماعي متاح من جهازك أنت فقط");
+        }, true);
+      }
+
+      const _cancelSprintBtnEl = document.getElementById("cancelSprintBtn");
+      if (_cancelSprintBtnEl && !canControlGroupChallenge) {
+        _cancelSprintBtnEl.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          showToast("🔒 إلغاء التحدي الجماعي متاح من جهازك أنت فقط");
+        }, true);
+      }
+
+      applyChallengeHostLockUI();
+
       checkAutomaticWeeklyReset();
       renderTimerDisplay(false);
       renderAll();
