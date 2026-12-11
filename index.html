@@ -2016,6 +2016,19 @@
       function saveLocalRoomCache(record) {
         try {
           const key = ROOM_FALLBACK_PREFIX + currentRoom;
+          const legacyKey = LEGACY_ROOM_FALLBACK_PREFIX + currentRoom;
+          const legacyMap = JSON.parse(localStorage.getItem(legacyKey) || "{}");
+          if (legacyMap && typeof legacyMap === "object") {
+            const existingMine = legacyMap[myUid];
+            legacyMap[myUid] = {
+              ...(existingMine && typeof existingMine === "object" ? existingMine : {}),
+              ...record,
+              points: existingMine && typeof existingMine.points === "number" ? existingMine.points : record.points,
+              weeklyMinutes: existingMine && typeof existingMine.weeklyMinutes === "number" ? existingMine.weeklyMinutes : record.weeklyMinutes,
+              weeklyHours: existingMine && typeof existingMine.weeklyHours === "number" ? existingMine.weeklyHours : record.weeklyHours
+            };
+            localStorage.setItem(legacyKey, JSON.stringify(legacyMap));
+          }
           const map = JSON.parse(localStorage.getItem(key) || "{}");
           map[myUid] = record;
           localStorage.setItem(key, JSON.stringify(map));
@@ -2024,11 +2037,11 @@
 
       function loadLocalRoomCache() {
         try {
+          const legacy = JSON.parse(localStorage.getItem(LEGACY_ROOM_FALLBACK_PREFIX + currentRoom) || "{}");
+          if (legacy && typeof legacy === "object" && Object.keys(legacy).length) return legacy;
           const key = ROOM_FALLBACK_PREFIX + currentRoom;
           const cur = JSON.parse(localStorage.getItem(key) || "{}");
-          if (cur && Object.keys(cur).length) return cur;
-          const legacy = JSON.parse(localStorage.getItem(LEGACY_ROOM_FALLBACK_PREFIX + currentRoom) || "{}");
-          return legacy && typeof legacy === "object" ? legacy : {};
+          return cur && typeof cur === "object" ? cur : {};
         } catch (_) {
           return {};
         }
@@ -2193,10 +2206,11 @@
                   nextMap[id] = { ...item, uid: id };
                 }
               }
-              nextMap[myUid] = buildMemberRecord(!isPageClosing);
-              remoteMembers = nextMap;
+              const revertedMap = revertMembersToOlderSnapshot(nextMap);
+              revertedMap[myUid] = buildMemberRecord(!isPageClosing);
+              remoteMembers = revertedMap;
               try {
-                localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(nextMap));
+                localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(revertedMap));
               } catch (_) {}
               renderLeaderboardAndHonor();
             }
@@ -2514,10 +2528,11 @@
                     }
                   }
                 }
-                nextMap[myUid] = buildMemberRecord(!isPageClosing);
-                remoteMembers = nextMap;
+                const revertedMap = revertMembersToOlderSnapshot(nextMap);
+                revertedMap[myUid] = buildMemberRecord(!isPageClosing);
+                remoteMembers = revertedMap;
                 try {
-                  localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(nextMap));
+                  localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(revertedMap));
                 } catch (_) {}
                 renderLeaderboardAndHonor();
               },
@@ -4219,6 +4234,60 @@
         const soloTag = m.soloMode ? ` • 🧘‍♂️ لوحده` : "";
         const topic = m.currentTopic ? ` • ${escapeHtml(m.currentTopic)}` : "";
         return `<span class="pill ok">🟢 متصل الآن${soloTag}${topic}</span>`;
+      }
+
+      const OLDER_MEMBERS_BASELINE_KEY = "mozakra_older_members_baseline_v1_" + currentRoom;
+      function loadOlderMembersBaseline() {
+        try {
+          const fromLegacy = JSON.parse(localStorage.getItem(LEGACY_ROOM_FALLBACK_PREFIX + currentRoom) || "{}");
+          const fromBaseline = JSON.parse(localStorage.getItem("mozakra_older_members_baseline_v1_" + currentRoom) || "{}");
+          return {
+            ...(fromLegacy && typeof fromLegacy === "object" ? fromLegacy : {}),
+            ...(fromBaseline && typeof fromBaseline === "object" ? fromBaseline : {})
+          };
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function revertMembersToOlderSnapshot(incomingMap) {
+        if (!incomingMap || typeof incomingMap !== "object") return {};
+        const baseline = loadOlderMembersBaseline();
+        const result = {};
+        for (const [uid, member] of Object.entries(incomingMap)) {
+          if (!member || typeof member !== "object") continue;
+          if (uid === myUid) {
+            result[uid] = member;
+            continue;
+          }
+          const older = baseline[uid];
+          if (older && typeof older === "object") {
+            const olderPts = Number(older.points);
+            const olderMins = Number(older.weeklyMinutes);
+            const olderHrs = Number(older.weeklyHours);
+            const olderTodayMins = Number(older.todayMinutes);
+            result[uid] = {
+              ...member,
+              name: older.name || member.name,
+              color: older.color || member.color,
+              levelTitle: older.levelTitle || member.levelTitle,
+              streakDays: Number.isFinite(Number(older.streakDays)) ? Number(older.streakDays) : member.streakDays,
+              todayMinutes: Number.isFinite(olderTodayMins) ? olderTodayMins : member.todayMinutes,
+              points: Number.isFinite(olderPts) ? olderPts : member.points,
+              weeklyMinutes: Number.isFinite(olderMins) ? olderMins : member.weeklyMinutes,
+              weeklyHours: Number.isFinite(olderHrs) ? olderHrs : member.weeklyHours,
+              sprintWins: Number.isFinite(Number(older.sprintWins)) ? Number(older.sprintWins) : member.sprintWins
+            };
+          } else {
+            // Save initial older baseline if not yet stored
+            baseline[uid] = { ...member };
+            result[uid] = member;
+          }
+        }
+        try {
+          localStorage.setItem("mozakra_older_members_baseline_v1_" + currentRoom, JSON.stringify(baseline));
+        } catch (_) {}
+        return result;
       }
 
       function renderLeaderboardAndHonor() {
