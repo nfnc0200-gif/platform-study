@@ -448,6 +448,13 @@
       background: rgba(6, 9, 19, 0.68); border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 12px;
     }
+    .deductions-feed-box {
+      background: rgba(24, 10, 18, 0.68); border: 1px solid rgba(251, 113, 133, 0.35);
+      border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 12px;
+    }
+    .deductions-feed-list {
+      max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; padding-left: 4px;
+    }
     .points-feed-list {
       max-height: 360px; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-left: 4px;
     }
@@ -1093,6 +1100,19 @@
             </div>
           </div>
 
+          <div id="roomDeductionsLogBox" class="deductions-feed-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="color:#fda4af;font-size:0.86rem;">⛔ سجل الخصومات والتصفير للغرفة</strong>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span id="deductionsCountPill" class="pill danger">0 خصم</span>
+                <button id="clearDeductionsLogBtn" type="button" class="btn btn-sm btn-danger" style="display:none;">🗑️ مسح الخصومات</button>
+              </div>
+            </div>
+            <div id="roomDeductionsLogList" class="deductions-feed-list">
+              <div class="log-meta">لا توجد خصومات أو عمليات تصفير مسجلة في الغرفة بعد.</div>
+            </div>
+          </div>
+
           <div class="points-feed-box">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="color:var(--accent);font-size:0.86rem;">🧾 سجل النقاط والساعات الشفاف للغرفة (الاسم + النقط + الساعات + السبب)</strong>
@@ -1607,6 +1627,9 @@
         try {
           localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
         } catch (_) {}
+        if (typeof isDeductionEntry === "function" && isDeductionEntry(entry)) {
+          syncDeductionToRoom(entry);
+        }
         renderRoomPointsLog();
 
         if (dbPointsLogRef) {
@@ -2187,6 +2210,16 @@
               feedArr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
               roomFeedItems = feedArr.slice(0, 20);
               renderRoomFeed();
+            }
+
+            if (roomData.deductions_log && typeof roomData.deductions_log === "object") {
+              const dedArr = Object.values(roomData.deductions_log).filter((x) => x && (typeof x.delta === "number" || x.reason));
+              dedArr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+              roomDeductionsLogs = dedArr.slice(0, 40);
+              try {
+                localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomDeductionsLogs));
+              } catch (_) {}
+              if (typeof renderRoomDeductionsLog === "function") renderRoomDeductionsLog();
             }
 
             if (roomData.points_log && typeof roomData.points_log === "object") {
@@ -4191,7 +4224,14 @@
       function renderLeaderboardAndHonor() {
         const listEl = document.getElementById("leaderboardList");
         const countPill = document.getElementById("onlineCountPill");
-        const allMembers = Object.values(remoteMembers || {}).filter((m) => m && m.uid);
+        const allMembers = Object.values(remoteMembers || {})
+          .filter((m) => m && m.uid)
+          .map((m) => {
+            if (m.uid === myUid) return m;
+            const adj = computeAdjustedMemberRecord(m);
+            remoteMembers[m.uid] = adj;
+            return adj;
+          });
         const meRecord = buildMemberRecord(!isPageClosing);
         const existingMeIdx = allMembers.findIndex((m) => m.uid === myUid);
         if (existingMeIdx >= 0) {
@@ -4821,6 +4861,78 @@
         }
       }
 
+      const ADMIN_DEDUCT_LEDGER_KEY = "mozakra_admin_deduct_ledger_v1_" + myUid;
+
+      function loadAdminDeductLedger() {
+        try {
+          const raw = localStorage.getItem(ADMIN_DEDUCT_LEDGER_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function recordAdminLedgerEntry(entry) {
+        if (!entry || !entry.cmdId || !entry.targetUid) return;
+        const list = loadAdminDeductLedger().filter((x) => x && x.cmdId !== entry.cmdId);
+        list.push(entry);
+        try {
+          localStorage.setItem(ADMIN_DEDUCT_LEDGER_KEY, JSON.stringify(list.slice(-200)));
+        } catch (_) {}
+      }
+
+      function computeAdjustedMemberRecord(rawMember) {
+        if (!rawMember || !rawMember.uid) return rawMember;
+        const copy = { ...rawMember };
+        if (copy.uid === myUid) return copy;
+
+        const ledger = loadAdminDeductLedger().filter((x) => x && x.targetUid === copy.uid);
+        if (!ledger.length) return copy;
+
+        const memberSince = Number(copy.updatedAt) || Date.now();
+        let pts = Number(copy.points) || 0;
+        let mins = Number(copy.weeklyMinutes) || 0;
+
+        for (const item of ledger) {
+          const cmdTs = Number(item.ts) || 0;
+          if (item.action === "zero_points") {
+            if (cmdTs >= memberSince - 15000) {
+              pts = 0;
+            }
+          } else if (item.action === "deduct") {
+            const dPts = Math.max(0, Number(item.deductPoints) || 0);
+            const dMins = Math.max(0, Number(item.deductMinutes) || 0);
+            if (item.appliedToMember !== true || cmdTs >= memberSince - 15000) {
+              pts = Math.max(0, pts - dPts);
+              mins = Math.max(0, mins - dMins);
+            }
+          }
+        }
+
+        copy.points = pts;
+        copy.weeklyMinutes = mins;
+        copy.weeklyHours = Number((mins / 60).toFixed(2));
+        return copy;
+      }
+
+      function writeAdjustedMemberToFirebase(targetUid, adjustedMember) {
+        if (!targetUid || !adjustedMember || targetUid === myUid) return;
+        const payload = {
+          ...adjustedMember,
+          uid: targetUid
+        };
+        if (dbMembersRef && typeof dbMembersRef.child === "function") {
+          dbMembersRef.child(targetUid).set(payload).catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(targetUid)}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+        }
+      }
+
       function applyIncomingAdminCommand(cmd) {
         if (!cmd || !cmd.cmdId || cmd.targetUid !== myUid) return;
         const applied = loadAppliedAdminCmdIds();
@@ -4897,14 +5009,34 @@
 
         const memberObj = remoteMembers[targetUid] || null;
         const prevMemberPoints = memberObj ? (Number(memberObj.points) || 0) : 0;
+        const prevMemberMins = memberObj ? (Number(memberObj.weeklyMinutes) || 0) : 0;
+        const nextPts = payload.action === "zero_points"
+          ? 0
+          : Math.max(0, prevMemberPoints - (Number(payload.deductPoints) || 0));
+        const nextMins = Math.max(0, prevMemberMins - (Number(payload.deductMinutes) || 0));
+
+        recordAdminLedgerEntry({
+          cmdId: cmd.cmdId,
+          targetUid,
+          action: payload.action,
+          deductPoints: Number(payload.deductPoints) || 0,
+          deductMinutes: Number(payload.deductMinutes) || 0,
+          ts: cmd.ts,
+          appliedToMember: false
+        });
+
         if (memberObj) {
-          const nextPts = payload.action === "zero_points"
-            ? 0
-            : Math.max(0, prevMemberPoints - (Number(payload.deductPoints) || 0));
-          const nextMins = Math.max(0, (Number(memberObj.weeklyMinutes) || 0) - (Number(payload.deductMinutes) || 0));
-          memberObj.points = nextPts;
-          memberObj.weeklyMinutes = nextMins;
-          memberObj.weeklyHours = Number((nextMins / 60).toFixed(2));
+          const updatedMember = {
+            ...memberObj,
+            points: nextPts,
+            weeklyMinutes: nextMins,
+            weeklyHours: Number((nextMins / 60).toFixed(2))
+          };
+          remoteMembers[targetUid] = updatedMember;
+          try {
+            localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(remoteMembers));
+          } catch (_) {}
+          writeAdjustedMemberToFirebase(targetUid, updatedMember);
           renderLeaderboardAndHonor();
         }
 
@@ -4936,11 +5068,14 @@
             minutesDelta: -remMins,
             totalWeekHours: Number((nextMins / 60).toFixed(1)),
             reason: reasonTxt,
-            totalAfter: memberObj.points,
+            totalAfter: nextPts,
             timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
             ts: Date.now()
           };
           roomPointsLogs = [logEntry, ...roomPointsLogs].slice(0, 40);
+          try {
+            localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+          } catch (_) {}
           renderRoomPointsLog();
           if (dbPointsLogRef) {
             dbPointsLogRef.push(logEntry).catch(() => {});
@@ -5084,6 +5219,129 @@
         }
       }
 
+      const DEDUCTIONS_LOG_FALLBACK_PREFIX = "mozakra_deductions_log_v1_";
+      let roomDeductionsLogs = [];
+      let dbDeductionsLogRef = null;
+
+      function loadLocalDeductionsLogCache() {
+        try {
+          const raw = localStorage.getItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function isDeductionEntry(item) {
+        if (!item) return false;
+        const d = Number(item.delta) || 0;
+        const m = Number(item.minutesDelta) || 0;
+        const r = String(item.reason || "");
+        return d < 0 || m < 0 || r.includes("خصم") || r.includes("تصفير") || r.includes("حذف حركة");
+      }
+
+      function syncDeductionToRoom(entry) {
+        if (!entry || !isDeductionEntry(entry)) return;
+        const key = String(entry.id || `${entry.ts || 0}_${entry.uid || ""}_${entry.delta || 0}`);
+        roomDeductionsLogs = [
+          entry,
+          ...roomDeductionsLogs.filter((x) => String(x?.id || `${x?.ts || 0}_${x?.uid || ""}_${x?.delta || 0}`) !== key)
+        ].slice(0, 40);
+        try {
+          localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomDeductionsLogs));
+        } catch (_) {}
+        if (dbDeductionsLogRef) {
+          dbDeductionsLogRef.child(key).set(entry).catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/deductions_log/${encodeURIComponent(key)}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry)
+          }).catch(() => {});
+        }
+      }
+
+      function renderRoomDeductionsLog() {
+        const boxEl = document.getElementById("roomDeductionsLogBox");
+        const listEl = document.getElementById("roomDeductionsLogList");
+        const countPill = document.getElementById("deductionsCountPill");
+        const clearBtn = document.getElementById("clearDeductionsLogBtn");
+        if (boxEl) {
+          boxEl.style.display = "block";
+        }
+        if (!listEl) return;
+
+        const mergedMap = new Map();
+        const combined = [...(roomDeductionsLogs || []), ...(roomPointsLogs || [])];
+        combined.forEach((item) => {
+          if (!isDeductionEntry(item)) return;
+          const xKey = String(item?.id || `${item?.ts || ""}_${item?.uid || ""}_${item?.delta || ""}`);
+          if (isPointsLogDeleted(xKey)) return;
+          if (!mergedMap.has(xKey)) {
+            mergedMap.set(xKey, item);
+          }
+        });
+
+        const dedEntries = Array.from(mergedMap.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+        try {
+          localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(dedEntries.slice(0, 40)));
+        } catch (_) {}
+
+        if (countPill) {
+          countPill.textContent = `${dedEntries.length} خصم`;
+        }
+        if (clearBtn) {
+          clearBtn.style.display = (isThisDeviceChallengeHost() && dedEntries.length > 0) ? "inline-flex" : "none";
+        }
+
+        if (!dedEntries.length) {
+          listEl.innerHTML = `<div class="log-meta">لا توجد خصومات أو عمليات تصفير مسجلة في الغرفة بعد.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = dedEntries
+          .slice(0, 25)
+          .map((item) => {
+            const d = Number(item.delta) || 0;
+            const m = Number(item.minutesDelta) || 0;
+            const ptsBadge = d !== 0 ? `<span class="pill danger">${d} ن</span>` : "";
+            const minsBadge = m !== 0 ? `<span class="pill warn">${m} د</span>` : "";
+            return `
+              <div class="points-log-row" style="border-color:rgba(251,113,133,0.25);">
+                <div>
+                  <strong>${escapeHtml(item.userName || "عضو")}</strong>:
+                  <span>${escapeHtml(item.reason || "خصم نقاط")}</span>
+                  <div class="log-meta">🕒 (${escapeHtml(item.timeStr || "")})</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                  ${ptsBadge}
+                  ${minsBadge}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("clearDeductionsLogBtn")?.addEventListener("click", () => {
+        if (!isThisDeviceChallengeHost()) return;
+        const dedEntries = (roomPointsLogs || []).filter((item) => isDeductionEntry(item));
+        dedEntries.forEach((item) => {
+          const xKey = String(item?.id || `${item?.ts || ""}_${item?.uid || ""}_${item?.delta || ""}`);
+          markPointsLogDeleted(xKey);
+          deletePointsLogEntryFromFirebase(item);
+        });
+        roomPointsLogs = (roomPointsLogs || []).filter((item) => !isDeductionEntry(item));
+        try {
+          localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+          localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify([]));
+        } catch (_) {}
+        renderRoomPointsLog();
+        showToast("تم مسح سجل الخصومات من الغرفة");
+      });
+
       // Enhance renderRoomPointsLog so the admin UID can delete any extra points log entry and deduct its points on the member's account
       const _origRenderRoomPointsLog = renderRoomPointsLog;
       renderRoomPointsLog = function () {
@@ -5092,6 +5350,7 @@
           return x && !isPointsLogDeleted(xKey);
         });
         _origRenderRoomPointsLog();
+        renderRoomDeductionsLog();
         if (!isThisDeviceChallengeHost()) return;
         const el = document.getElementById("roomPointsLogList");
         if (!el || !roomPointsLogs.length) return;
@@ -5147,7 +5406,9 @@
       // Listen for admin adjustment commands targeted to this device UID
       const _origInitFirebaseRoom = initFirebaseRoom;
       initFirebaseRoom = function (roomCode) {
+        roomDeductionsLogs = loadLocalDeductionsLogCache();
         _origInitFirebaseRoom(roomCode);
+        if (typeof renderRoomDeductionsLog === "function") renderRoomDeductionsLog();
         const db = getOrInitDatabase();
         if (db) {
           if (dbAdminAdjRef && typeof dbAdminAdjRef.off === "function") {
@@ -5159,6 +5420,26 @@
             if (cmd && cmd.cmdId) {
               applyIncomingAdminCommand(cmd);
             }
+          }, () => {});
+
+          if (dbDeductionsLogRef && typeof dbDeductionsLogRef.off === "function") {
+            try { dbDeductionsLogRef.off(); } catch (_) {}
+          }
+          dbDeductionsLogRef = db.ref(`study_rooms/${roomCode}/deductions_log`);
+          dbDeductionsLogRef.limitToLast(40).on("value", (snap) => {
+            const val = snap.val();
+            const arr = [];
+            if (val && typeof val === "object") {
+              for (const item of Object.values(val)) {
+                if (item && (typeof item.delta === "number" || item.reason)) arr.push(item);
+              }
+            }
+            arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            roomDeductionsLogs = arr.slice(0, 40);
+            try {
+              localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomDeductionsLogs));
+            } catch (_) {}
+            if (typeof renderRoomDeductionsLog === "function") renderRoomDeductionsLog();
           }, () => {});
         }
       };
