@@ -2020,14 +2020,10 @@
           const legacyMap = JSON.parse(localStorage.getItem(legacyKey) || "{}");
           if (legacyMap && typeof legacyMap === "object") {
             const existingMine = legacyMap[myUid];
-            legacyMap[myUid] = {
-              ...(existingMine && typeof existingMine === "object" ? existingMine : {}),
-              ...record,
-              points: existingMine && typeof existingMine.points === "number" ? existingMine.points : record.points,
-              weeklyMinutes: existingMine && typeof existingMine.weeklyMinutes === "number" ? existingMine.weeklyMinutes : record.weeklyMinutes,
-              weeklyHours: existingMine && typeof existingMine.weeklyHours === "number" ? existingMine.weeklyHours : record.weeklyHours
-            };
-            localStorage.setItem(legacyKey, JSON.stringify(legacyMap));
+            if (!existingMine || typeof existingMine !== "object") {
+              legacyMap[myUid] = { ...record };
+              localStorage.setItem(legacyKey, JSON.stringify(legacyMap));
+            }
           }
           const map = JSON.parse(localStorage.getItem(key) || "{}");
           map[myUid] = record;
@@ -2207,7 +2203,9 @@
                 }
               }
               const revertedMap = revertMembersToOlderSnapshot(nextMap);
-              revertedMap[myUid] = buildMemberRecord(!isPageClosing);
+              if (!revertedMap[myUid]) {
+                revertedMap[myUid] = buildMemberRecord(!isPageClosing);
+              }
               remoteMembers = revertedMap;
               try {
                 localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(revertedMap));
@@ -2529,7 +2527,9 @@
                   }
                 }
                 const revertedMap = revertMembersToOlderSnapshot(nextMap);
-                revertedMap[myUid] = buildMemberRecord(!isPageClosing);
+                if (!revertedMap[myUid]) {
+                  revertedMap[myUid] = buildMemberRecord(!isPageClosing);
+                }
                 remoteMembers = revertedMap;
                 try {
                   localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(revertedMap));
@@ -4256,10 +4256,6 @@
         const result = {};
         for (const [uid, member] of Object.entries(incomingMap)) {
           if (!member || typeof member !== "object") continue;
-          if (uid === myUid) {
-            result[uid] = member;
-            continue;
-          }
           const older = baseline[uid];
           if (older && typeof older === "object") {
             const olderPts = Number(older.points);
@@ -4296,12 +4292,9 @@
         const allMembers = Object.values(remoteMembers || {})
           .filter((m) => m && m.uid)
           .map((m) => (m.uid === myUid ? m : computeAdjustedMemberRecord(m)));
-        const meRecord = buildMemberRecord(!isPageClosing);
         const existingMeIdx = allMembers.findIndex((m) => m.uid === myUid);
-        if (existingMeIdx >= 0) {
-          allMembers[existingMeIdx] = meRecord;
-        } else {
-          allMembers.push(meRecord);
+        if (existingMeIdx < 0) {
+          allMembers.push(buildMemberRecord(!isPageClosing));
         }
 
         const onlineMembers = allMembers.filter((m) => isMemberCurrentlyOnline(m));
