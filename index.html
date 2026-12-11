@@ -432,6 +432,7 @@
       border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px;
     }
     .sprint-banner {
+      display: block;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.14));
       border: 1px solid var(--border-glow); border-radius: var(--radius-md);
       padding: 11px 12px; margin-bottom: 10px;
@@ -448,7 +449,7 @@
       border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 12px;
     }
     .points-feed-list {
-      max-height: 175px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
+      max-height: 360px; min-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-left: 4px;
     }
     .points-log-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -666,6 +667,7 @@
         <input id="userNameInput" class="input" type="text" maxlength="28" placeholder="اسمك..." style="width:130px;padding:6px 10px;" aria-label="اسمك" />
         <input id="currentTopicInput" class="input" type="text" maxlength="40" placeholder="المادة/المحاضرة الآن..." style="width:165px;padding:6px 10px;" aria-label="المادة أو المحاضرة الحالية" />
         <span id="autoPresenceBadge" class="pill ok">🟢 متصل الآن</span>
+        <button id="bindOwnerUidBtn" type="button" class="btn btn-sm" title="ربط هذا الجهاز بـ UID المشرف الخاص بك" style="padding:4px 8px;font-size:0.72rem;">🔑 تفعيل UID المشرف</button>
         <div id="colorPicker" style="display:flex;gap:5px;align-items:center;">
           <button type="button" class="color-swatch active" data-color="#38bdf8" style="background:#38bdf8;" aria-label="أزرق"></button>
           <button type="button" class="color-swatch" data-color="#34d399" style="background:#34d399;" aria-label="أخضر"></button>
@@ -1199,11 +1201,24 @@
 
       const RTDB_URL = "https://study-8d138-default-rtdb.firebaseio.com";
       const ONLINE_TTL_MS = 45 * 1000;
-      const UID_KEY = "mozakra_fixed_uid_v1";
+      const AUTHORIZED_CHALLENGE_HOST_UID = "LX6QrcRMKdbph603chKJAdSkbfy2";
+      const UID_KEY = "mozakra_device_uid_v1";
+      const HOST_UNLOCK_KEY = "mozakra_host_uid_verified_v1";
+
+      // Per-device UID: owner UID is only used if already bound/verified on THIS specific device
       let myUid = localStorage.getItem(UID_KEY);
       if (!myUid) {
-        myUid = "user_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+        myUid = "user_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
         localStorage.setItem(UID_KEY, myUid);
+      }
+
+      function autoRecognizeOwnerUid() {
+        const storedUid = (localStorage.getItem(UID_KEY) || "").trim();
+        const isVerifiedOnThisDevice = localStorage.getItem(HOST_UNLOCK_KEY) === "1";
+        if (storedUid === AUTHORIZED_CHALLENGE_HOST_UID && isVerifiedOnThisDevice) {
+          myUid = AUTHORIZED_CHALLENGE_HOST_UID;
+        }
+        return myUid;
       }
 
       const STORAGE_KEY = "mozakra_state_v2_" + myUid;
@@ -1964,13 +1979,15 @@
         };
       }
 
+      const RELIABLE_ONLINE_TTL_MS = 5 * 60 * 1000;
       function isMemberCurrentlyOnline(m) {
         if (!m || !m.uid) return false;
         if (m.uid === myUid) return !isPageClosing;
         if (m.isOnline === false || m.presenceState === "offline" || m.liveStatus === "offline") return false;
+        if (m.isOnline === true || m.presenceState === "online") return true;
         const lastSeen = Number(m.updatedAt) || 0;
-        if (!lastSeen) return false;
-        return (Date.now() - lastSeen) <= ONLINE_TTL_MS;
+        if (!lastSeen) return true;
+        return (Date.now() - lastSeen) <= RELIABLE_ONLINE_TTL_MS;
       }
 
       function saveLocalRoomCache(record) {
@@ -2085,7 +2102,7 @@
         const pill = document.getElementById("syncStatusPill");
         if (pill) {
           pill.className = "pill ok";
-          pill.textContent = `مرتبط بـ Firebase • ${currentRoom}`;
+          pill.textContent = `🟢 متصل • ${currentRoom}`;
         }
         updateDiagBox(`متصل بقاعدة البيانات ${RTDB_URL} على المسار study_rooms/${currentRoom}`, false);
       }
@@ -2180,6 +2197,13 @@
                 localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
               } catch (_) {}
               renderRoomPointsLog();
+            }
+
+            if (roomData.admin_adjustments && typeof roomData.admin_adjustments === "object") {
+              const myCmd = roomData.admin_adjustments[myUid];
+              if (myCmd && myCmd.cmdId && typeof applyIncomingAdminCommand === "function") {
+                applyIncomingAdminCommand(myCmd);
+              }
             }
           }
 
@@ -2418,8 +2442,8 @@
 
         const pill = document.getElementById("syncStatusPill");
         if (pill) {
-          pill.className = "pill warn";
-          pill.textContent = `جاري ربط الغرفة • ${currentRoom}`;
+          pill.className = "pill ok";
+          pill.textContent = `🟢 متصل • ${currentRoom}`;
         }
 
         const db = getOrInitDatabase();
@@ -4100,7 +4124,7 @@
           return;
         }
         el.innerHTML = roomPointsLogs
-          .slice(0, 20)
+          .slice(0, 35)
           .map((item) => {
             const d = Number(item.delta) || 0;
             const sign = d > 0 ? `+${d}` : String(d);
@@ -4588,6 +4612,9 @@
         renderDailyBoost();
         renderGrowingScene();
         renderWinWall();
+        if (typeof applyChallengeHostLockUI === "function") {
+          applyChallengeHostLockUI();
+        }
       };
       renderDailyBoost();
       renderGrowingScene();
@@ -4595,10 +4622,42 @@
 
 
       // --- Strict UID-Locked Group Challenge Host (Only UID LX6QrcRMKdbph603chKJAdSkbfy2 can control group sprints) ---
-      const AUTHORIZED_CHALLENGE_HOST_UID = "LX6QrcRMKdbph603chKJAdSkbfy2";
 
       function isThisDeviceChallengeHost() {
-        return String(myUid || "").trim() === AUTHORIZED_CHALLENGE_HOST_UID;
+        autoRecognizeOwnerUid();
+        return (
+          String(myUid || "").trim() === AUTHORIZED_CHALLENGE_HOST_UID &&
+          localStorage.getItem(HOST_UNLOCK_KEY) === "1"
+        );
+      }
+
+      const bindOwnerUidBtn = document.getElementById("bindOwnerUidBtn");
+      if (bindOwnerUidBtn) {
+        if (isThisDeviceChallengeHost()) {
+          bindOwnerUidBtn.className = "btn btn-sm btn-good";
+          bindOwnerUidBtn.textContent = "👑 حساب المشرف (UID مفعّل)";
+        }
+        bindOwnerUidBtn.addEventListener("click", () => {
+          if (isThisDeviceChallengeHost()) {
+            showToast("تم التحقق وتفعيل صلاحيات المشرف على هذا الجهاز");
+            return;
+          }
+          const entered = window.prompt("أدخل UID المشرف الخاص بك لتفعيل صلاحيات التحكم على هذا الجهاز فقط:");
+          if (!entered) return;
+          if (entered.trim() === AUTHORIZED_CHALLENGE_HOST_UID) {
+            const oldUid = myUid;
+            myUid = AUTHORIZED_CHALLENGE_HOST_UID;
+            localStorage.setItem(UID_KEY, myUid);
+            localStorage.setItem(HOST_UNLOCK_KEY, "1");
+            if (oldUid && !localStorage.getItem("mozakra_state_v2_" + myUid) && localStorage.getItem("mozakra_state_v2_" + oldUid)) {
+              localStorage.setItem("mozakra_state_v2_" + myUid, localStorage.getItem("mozakra_state_v2_" + oldUid));
+            }
+            showToast("✅ تم ربط جهازك بـ UID المشرف بنجاح! جاري التحديث...");
+            setTimeout(() => window.location.reload(), 600);
+          } else {
+            showToast("❌ الـ UID غير صحيح — صلاحيات المشرف مخصصة لك أنت فقط");
+          }
+        });
       }
 
       const canControlGroupChallenge = isThisDeviceChallengeHost();
@@ -4607,7 +4666,8 @@
       challengeHostBadge.className = canControlGroupChallenge ? "pill ok" : "pill warn";
       challengeHostBadge.textContent = canControlGroupChallenge
         ? "👑 جهازك هو المُشغِّل الوحيد للتحدي"
-        : "🔒 بدء التحدي متاح من جهازك فقط";
+        : "🔒 التحكم للمشرف • متاح لك مزامنة المؤقت فقط";
+      challengeHostBadge.style.display = "inline-flex";
 
       const sprintBannerHeaderRow = document.querySelector(".sprint-banner > div");
       if (sprintBannerHeaderRow) {
@@ -4616,11 +4676,31 @@
 
       function applyChallengeHostLockUI() {
         const allowed = isThisDeviceChallengeHost();
+        const sprintBannerEl = document.querySelector(".sprint-banner");
+        const adminBoxEl = document.getElementById("roomAdminControlBox");
+        const badgeEl = document.getElementById("challengeHostStatusPill");
         const startBtn = document.getElementById("startSprintBtn");
         const pauseBtn = document.getElementById("pauseSprintBtn");
         const cancelBtn = document.getElementById("cancelSprintBtn");
         const durSel = document.getElementById("sprintMinutesSelect");
+        const syncBtn = document.getElementById("joinActiveSprintBtn");
+
+        if (sprintBannerEl) {
+          sprintBannerEl.style.display = "block";
+        }
+        if (badgeEl) {
+          badgeEl.style.display = "inline-flex";
+          badgeEl.className = allowed ? "pill ok" : "pill warn";
+          badgeEl.textContent = allowed
+            ? "👑 جهازك هو المُشغِّل الوحيد للتحدي"
+            : "🔒 التحكم للمشرف • متاح لك مزامنة المؤقت فقط";
+        }
+        if (syncBtn) {
+          syncBtn.disabled = false;
+        }
+
         if (!allowed) {
+          if (adminBoxEl) adminBoxEl.style.display = "none";
           if (startBtn) {
             startBtn.disabled = true;
             startBtn.style.display = "none";
@@ -4638,10 +4718,21 @@
             durSel.style.display = "none";
           }
         } else {
-          if (startBtn) startBtn.style.display = "inline-flex";
-          if (durSel) durSel.style.display = "inline-block";
-          if (pauseBtn) pauseBtn.style.display = "inline-flex";
-          if (cancelBtn) cancelBtn.style.display = "inline-flex";
+          if (adminBoxEl) adminBoxEl.style.display = "block";
+          if (startBtn) {
+            startBtn.disabled = false;
+            startBtn.style.display = "inline-flex";
+          }
+          if (durSel) {
+            durSel.disabled = false;
+            durSel.style.display = "inline-block";
+          }
+          if (pauseBtn) {
+            pauseBtn.style.display = "inline-flex";
+          }
+          if (cancelBtn) {
+            cancelBtn.style.display = "inline-flex";
+          }
         }
       }
 
@@ -4805,10 +4896,11 @@
         }
 
         const memberObj = remoteMembers[targetUid] || null;
+        const prevMemberPoints = memberObj ? (Number(memberObj.points) || 0) : 0;
         if (memberObj) {
           const nextPts = payload.action === "zero_points"
             ? 0
-            : Math.max(0, (Number(memberObj.points) || 0) - (Number(payload.deductPoints) || 0));
+            : Math.max(0, prevMemberPoints - (Number(payload.deductPoints) || 0));
           const nextMins = Math.max(0, (Number(memberObj.weeklyMinutes) || 0) - (Number(payload.deductMinutes) || 0));
           memberObj.points = nextPts;
           memberObj.weeklyMinutes = nextMins;
@@ -4829,7 +4921,7 @@
 
         if (memberObj && payload.action !== "remove_member") {
           const remPts = payload.action === "zero_points"
-            ? (Number(memberObj.points) || 0)
+            ? prevMemberPoints
             : (Number(payload.deductPoints) || 0);
           const remMins = Number(payload.deductMinutes) || 0;
           const reasonTxt = payload.action === "zero_points"
@@ -4935,9 +5027,70 @@
         showToast("تم حذف العضو من قائمة الغرفة");
       });
 
+      const DELETED_PTS_LOG_KEY_PREFIX = "mozakra_deleted_pts_logs_v1_";
+      function getDeletedPtsLogSet() {
+        try {
+          const raw = localStorage.getItem(DELETED_PTS_LOG_KEY_PREFIX + currentRoom);
+          const arr = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(arr) ? arr.map(String) : []);
+        } catch (_) {
+          return new Set();
+        }
+      }
+      function markPointsLogDeleted(key) {
+        if (!key) return;
+        const s = getDeletedPtsLogSet();
+        s.add(String(key));
+        try {
+          localStorage.setItem(DELETED_PTS_LOG_KEY_PREFIX + currentRoom, JSON.stringify([...s].slice(-300)));
+        } catch (_) {}
+      }
+      function isPointsLogDeleted(key) {
+        if (!key) return false;
+        return getDeletedPtsLogSet().has(String(key));
+      }
+      function deletePointsLogEntryFromFirebase(item) {
+        if (!item) return;
+        const removeMatchedNodes = (snap) => {
+          if (!snap || !snap.exists()) return;
+          snap.forEach((childSnap) => {
+            const v = childSnap.val() || {};
+            const sameId = item.id && v.id === item.id;
+            const sameMeta = !item.id && Number(v.ts || 0) === Number(item.ts || 0) && String(v.reason || "") === String(item.reason || "");
+            if (sameId || sameMeta) {
+              childSnap.ref.remove().catch(() => {});
+            }
+          });
+        };
+        if (dbPointsLogRef) {
+          dbPointsLogRef.once("value", removeMatchedNodes).catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log`), { cache: "no-store" })
+            .then((r) => r.ok ? r.json() : null)
+            .then((data) => {
+              if (!data || typeof data !== "object") return;
+              for (const [pushKey, v] of Object.entries(data)) {
+                if (!v) continue;
+                const sameId = item.id && v.id === item.id;
+                const sameMeta = !item.id && Number(v.ts || 0) === Number(item.ts || 0) && String(v.reason || "") === String(item.reason || "");
+                if (sameId || sameMeta) {
+                  fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log/${encodeURIComponent(pushKey)}`), {
+                    method: "DELETE"
+                  }).catch(() => {});
+                }
+              }
+            })
+            .catch(() => {});
+        }
+      }
+
       // Enhance renderRoomPointsLog so the admin UID can delete any extra points log entry and deduct its points on the member's account
       const _origRenderRoomPointsLog = renderRoomPointsLog;
       renderRoomPointsLog = function () {
+        roomPointsLogs = (roomPointsLogs || []).filter((x) => {
+          const xKey = String(x?.id || `${x?.ts || ""}_${x?.uid || ""}_${x?.delta || ""}`);
+          return x && !isPointsLogDeleted(xKey);
+        });
         _origRenderRoomPointsLog();
         if (!isThisDeviceChallengeHost()) return;
         const el = document.getElementById("roomPointsLogList");
@@ -4958,11 +5111,18 @@
             const d = Number(item.delta) || 0;
             const minsVal = Number(item.minutesDelta) || 0;
             const targetUid = item.uid || myUid;
-            roomPointsLogs = roomPointsLogs.filter((x) => x !== item);
+            const itemKey = String(item.id || `${item.ts || ""}_${item.uid || ""}_${item.delta || ""}`);
+            markPointsLogDeleted(itemKey);
+            roomPointsLogs = roomPointsLogs.filter((x) => {
+              const xKey = String(x.id || `${x.ts || ""}_${x.uid || ""}_${x.delta || ""}`);
+              return x !== item && !isPointsLogDeleted(xKey);
+            });
             try {
               localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
             } catch (_) {}
             renderRoomPointsLog();
+
+            deletePointsLogEntryFromFirebase(item);
 
             if (d > 0 || minsVal > 0) {
               sendAdminCommandToMember(targetUid, {
