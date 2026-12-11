@@ -175,7 +175,6 @@
     }
     .btn-sm { padding: 5px 10px; font-size: 0.77rem; border-radius: 8px; }
 
-    /* Solo priority bar for independent focus over group sprints */
     .solo-priority-bar {
       display: flex;
       align-items: center;
@@ -503,8 +502,6 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-
-    /* Time-of-Day Ambience */
     body.ambience-morning {
       --bg-0: #0c192c;
       --bg-1: #13294b;
@@ -543,7 +540,6 @@
       font-size: 0.8rem;
     }
 
-    /* Growing Scene / Progress Visual */
     .growing-scene-box {
       background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), rgba(56, 189, 248, 0.1));
       border: 1px solid rgba(52, 211, 153, 0.32);
@@ -580,7 +576,6 @@
       box-shadow: 0 0 10px rgba(52, 211, 153, 0.65);
     }
 
-    /* Daily Study Boost Card (Higher Rewards) */
     .daily-boost-box {
       background: linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(129, 140, 248, 0.14));
       border: 1px solid rgba(251, 191, 36, 0.42);
@@ -600,7 +595,6 @@
       border: 1px solid rgba(251, 191, 36, 0.45);
     }
 
-    /* Win Wall */
     .win-wall-box {
       background: rgba(6, 9, 19, 0.62);
       border: 1px solid rgba(52, 211, 153, 0.25);
@@ -627,7 +621,6 @@
       border: 1px solid rgba(52, 211, 153, 0.22);
       font-size: 0.8rem;
     }
-
 
     .admin-control-box {
       background: linear-gradient(135deg, rgba(251, 113, 133, 0.12), rgba(251, 191, 36, 0.1));
@@ -713,6 +706,7 @@
         </div>
       </div>
     </header>
+
     <div id="ambienceBar" class="ambience-bar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span id="ambienceLabel">🌗 أجواء الغرفة: جاري الضبط تلقائياً...</span>
@@ -726,7 +720,6 @@
         <button type="button" class="btn btn-sm ambience-preset-btn" data-amb="night">🌌 ليل عميق</button>
       </div>
     </div>
-
 
     <section id="instructionsPanel" class="guide-panel" aria-label="دليل وتعليمات استخدام الموقع">
       <div class="card-title-row" style="margin-bottom:4px;">
@@ -902,7 +895,7 @@
             </div>
           </div>
 
-                    <div id="dailyBoostBox" class="daily-boost-box">
+          <div id="dailyBoostBox" class="daily-boost-box">
             <div class="card-title-row" style="margin-bottom:4px;">
               <strong style="color:#fde047;font-size:0.9rem;">🎴 بطاقة "حظ اليوم" الدراسية (جوائز مضاعفة)</strong>
               <span id="dailyBoostStatusPill" class="pill gold">متاحة اليوم</span>
@@ -1079,7 +1072,6 @@
             <div class="log-meta">لا توجد تفاعلات أو تشجيعات بعد في الغرفة.</div>
           </div>
 
-          
           <div id="roomAdminControlBox" class="admin-control-box" style="display:none;">
             <div class="card-title-row" style="margin-bottom:6px;">
               <strong style="color:#fda4af;font-size:0.88rem;">🛡️ تحكم المشرف في الأعضاء والنقاط (مخصص لـ UID الخاص بك)</strong>
@@ -1144,7 +1136,7 @@
           </div>
           <div id="leaderboardList" class="leaderboard-list"></div>
 
-                    <div id="winWallBox" class="win-wall-box">
+          <div id="winWallBox" class="win-wall-box">
             <div class="card-title-row" style="margin-bottom:4px;">
               <strong style="color:var(--good);font-size:0.88rem;">🏅 حائط "لحظات الفوز"</strong>
               <span class="pill ok">طاقة إيجابية</span>
@@ -1220,13 +1212,13 @@
       };
 
       const RTDB_URL = "https://study-8d138-default-rtdb.firebaseio.com";
-      const ONLINE_TTL_MS = 45 * 1000;
       const AUTHORIZED_CHALLENGE_HOST_UID = "LX6QrcRMKdbph603chKJAdSkbfy2";
       const UID_KEY = "mozakra_device_uid_v1";
       const HOST_UNLOCK_KEY = "mozakra_host_uid_verified_v1";
+      const LAST_GOOD_STATE_PREFIX = "mozakra_last_good_state_v4_";
+      const RESET_EPOCH_PREFIX = "mozakra_reset_epoch_v1_";
 
-      // Per-device UID: owner UID is only used if already bound/verified on THIS specific device
-      let myUid = localStorage.getItem(UID_KEY);
+      let myUid = (localStorage.getItem(UID_KEY) || "").trim();
       if (!myUid) {
         myUid = "user_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
         localStorage.setItem(UID_KEY, myUid);
@@ -1241,21 +1233,33 @@
         return myUid;
       }
 
+      autoRecognizeOwnerUid();
+
       const STORAGE_KEY = "mozakra_state_v2_" + myUid;
       const LEGACY_STORAGE_KEY = "mozakra_state_" + myUid;
       const ROOM_STORAGE_KEY = "mozakra_room_code_v1";
       const ROOM_FALLBACK_PREFIX = "mozakra_room_cache_v2_";
       const LEGACY_ROOM_FALLBACK_PREFIX = "mozakra_room_cache_";
       const POINTS_LOG_FALLBACK_PREFIX = "mozakra_points_log_v1_";
+      const DEDUCTIONS_LOG_FALLBACK_PREFIX = "mozakra_deductions_log_v1_";
       const CHEER_SOUND_PREF_KEY = "mozakra_cheer_sound_enabled_v1";
       const GUIDE_OPEN_PREF_KEY = "mozakra_guide_open_v1";
       const SOLO_PRIORITY_KEY = "mozakra_solo_priority_v1_" + myUid;
 
       let cheerSoundEnabled = localStorage.getItem(CHEER_SOUND_PREF_KEY) !== "false";
       let guideOpen = localStorage.getItem(GUIDE_OPEN_PREF_KEY) === "true";
-      // Solo timer mode has priority over group sprints when enabled
       let soloPriorityMode = localStorage.getItem(SOLO_PRIORITY_KEY) === "true";
       let isPageClosing = false;
+
+      function getResetEpochMarker() {
+        return Number(localStorage.getItem(RESET_EPOCH_PREFIX + myUid) || "0") || 0;
+      }
+
+      function stampResetEpochMarker(ts = Date.now()) {
+        const cleanTs = Math.max(getResetEpochMarker(), Number(ts) || Date.now());
+        localStorage.setItem(RESET_EPOCH_PREFIX + myUid, String(cleanTs));
+        return cleanTs;
+      }
 
       function calculatePointsForMinutes(mins) {
         const cleanMins = Math.max(0, Number(mins) || 0);
@@ -1284,6 +1288,7 @@
       function defaultState() {
         return {
           weekStart: getWeekStartISO(),
+          resetEpoch: getResetEpochMarker(),
           goals: {
             dailyHours: 3,
             weeklyHours: 20
@@ -1319,80 +1324,214 @@
                 { id: "l_2", title: "محاضرة قصيرة (جزء واحد): تطبيقات عملية", done: false, chunks: [false] }
               ]
             }
+          ],
+          winWall: [
+            { id: "ww_init_1", text: "بداية قوية على لوحة مذاكرة 🎯", timeStr: "اليوم" }
           ]
         };
       }
 
-      function findLegacyStateCandidate() {
-        try {
-          if (localStorage.getItem(LEGACY_STORAGE_KEY)) {
-            return JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY));
+      function scoreUserSnapshot(snap) {
+        if (!snap || typeof snap !== "object") return -1;
+        let score = 0;
+        const minsMap = snap.studyMinutesByDay && typeof snap.studyMinutesByDay === "object" ? snap.studyMinutesByDay : {};
+        const totalMins = Object.values(minsMap).reduce((acc, v) => acc + (Number(v) || 0), 0);
+        score += totalMins * 2;
+        score += (Number(snap.points) || 0) * 3;
+        score += (Number(snap.xp) || 0);
+        score += (Array.isArray(snap.achievements) ? snap.achievements.length : 0) * 15;
+        score += (Array.isArray(snap.earnedPointsLog) ? snap.earnedPointsLog.length : 0) * 10;
+        score += (Array.isArray(snap.lecturesAchievementsLog) ? snap.lecturesAchievementsLog.length : 0) * 10;
+        score += (Array.isArray(snap.tasks) ? snap.tasks.length : 0) * 5;
+        score += (Array.isArray(snap.subjects) ? snap.subjects.length : 0) * 8;
+        if (snap.profile?.name && snap.profile.name.trim() && snap.profile.name.trim() !== "طالب مجتهد") {
+          score += 25;
+        }
+        return score;
+      }
+
+      function normalizeSnapshot(p, base) {
+        const parsedDailyGoal = Number(p.goals?.dailyHours);
+        const parsedWeeklyGoal = Number(p.goals?.weeklyHours);
+        const hasCustomName = typeof p.profile?.name === "string" && p.profile.name.trim().length > 0;
+        const hasCustomTopic = typeof p.profile?.currentTopic === "string";
+
+        return {
+          weekStart: typeof p.weekStart === "string" && p.weekStart ? p.weekStart : base.weekStart,
+          resetEpoch: Math.max(Number(p.resetEpoch) || 0, Number(base.resetEpoch) || 0),
+          goals: {
+            dailyHours: Number.isFinite(parsedDailyGoal) && parsedDailyGoal >= 0.5 && parsedDailyGoal <= 24 ? parsedDailyGoal : base.goals.dailyHours,
+            weeklyHours: Number.isFinite(parsedWeeklyGoal) && parsedWeeklyGoal >= 1 && parsedWeeklyGoal <= 120 ? parsedWeeklyGoal : base.goals.weeklyHours
+          },
+          profile: {
+            name: hasCustomName ? p.profile.name.trim() : base.profile.name,
+            color: typeof p.profile?.color === "string" && p.profile.color ? p.profile.color : base.profile.color,
+            currentTopic: hasCustomTopic ? p.profile.currentTopic : base.profile.currentTopic
+          },
+          streakDays: Math.max(0, Number(p.streakDays) || 0),
+          lastActiveDay: typeof p.lastActiveDay === "string" && p.lastActiveDay ? p.lastActiveDay : todayISO(),
+          xp: Math.max(0, Number(p.xp) || 0),
+          points: Math.max(0, Number(p.points) || 0),
+          morningMinutes: Math.max(0, Number(p.morningMinutes) || 0),
+          nightMinutes: Math.max(0, Number(p.nightMinutes) || 0),
+          sprintWins: Math.max(0, Number(p.sprintWins) || 0),
+          studyMinutesByDay: p.studyMinutesByDay && typeof p.studyMinutesByDay === "object" ? { ...p.studyMinutesByDay } : {},
+          achievements: Array.isArray(p.achievements) ? [...p.achievements] : [],
+          earnedPointsLog: Array.isArray(p.earnedPointsLog) ? [...p.earnedPointsLog] : [],
+          lecturesAchievementsLog: Array.isArray(p.lecturesAchievementsLog) ? [...p.lecturesAchievementsLog] : [],
+          pastWeeks: Array.isArray(p.pastWeeks) ? [...p.pastWeeks] : [],
+          spacedReviews: Array.isArray(p.spacedReviews) ? [...p.spacedReviews] : [],
+          tasks: Array.isArray(p.tasks) ? [...p.tasks] : [...base.tasks],
+          subjects: Array.isArray(p.subjects) ? [...p.subjects] : [...base.subjects],
+          winWall: Array.isArray(p.winWall) ? [...p.winWall] : [...base.winWall]
+        };
+      }
+
+      // Never allow pre-reset snapshots to resurrect zeroed weekly metrics after a reset epoch
+      function mergeSnapshotsPreservingBest(primaryObj, secondaryObj, base) {
+        const a = normalizeSnapshot(primaryObj || {}, base);
+        const b = normalizeSnapshot(secondaryObj || {}, base);
+
+        const epochA = Number(a.resetEpoch) || 0;
+        const epochB = Number(b.resetEpoch) || 0;
+        const effectiveEpoch = Math.max(epochA, epochB);
+
+        const aIsStalePreReset = effectiveEpoch > 0 && epochA < effectiveEpoch;
+        const bIsStalePreReset = effectiveEpoch > 0 && epochB < effectiveEpoch;
+
+        let dominant = a;
+        let secondary = b;
+
+        if (aIsStalePreReset && !bIsStalePreReset) {
+          dominant = b;
+          secondary = a;
+        } else if (bIsStalePreReset && !aIsStalePreReset) {
+          dominant = a;
+          secondary = b;
+        } else {
+          const aScore = scoreUserSnapshot(primaryObj);
+          const bScore = scoreUserSnapshot(secondaryObj);
+          dominant = bScore > aScore ? b : a;
+          secondary = bScore > aScore ? a : b;
+        }
+
+        const allowWeeklyAdditiveMerge = !(effectiveEpoch > 0 && ((dominant.resetEpoch || 0) < effectiveEpoch || (secondary.resetEpoch || 0) < effectiveEpoch));
+
+        const mergedMinutesByDay = allowWeeklyAdditiveMerge ? { ...secondary.studyMinutesByDay } : {};
+        if (allowWeeklyAdditiveMerge) {
+          for (const [day, mins] of Object.entries(dominant.studyMinutesByDay || {})) {
+            const prevDayMins = Number(mergedMinutesByDay[day]) || 0;
+            const domDayMins = Number(mins) || 0;
+            mergedMinutesByDay[day] = Math.max(prevDayMins, domDayMins);
           }
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith("mozakra_state_") && !k.startsWith("mozakra_state_v2_")) {
-              const raw = localStorage.getItem(k);
-              if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed && (parsed.points || (Array.isArray(parsed.tasks) && parsed.tasks.length) || (Array.isArray(parsed.subjects) && parsed.subjects.length))) {
-                  return parsed;
-                }
+        } else {
+          for (const [day, mins] of Object.entries(dominant.studyMinutesByDay || {})) {
+            mergedMinutesByDay[day] = Number(mins) || 0;
+          }
+        }
+
+        const dedupeById = (arr1, arr2) => {
+          const map = new Map();
+          [...(Array.isArray(arr1) ? arr1 : []), ...(Array.isArray(arr2) ? arr2 : [])].forEach((item, idx) => {
+            if (!item || typeof item !== "object") return;
+            const k = String(item.id || item.groupId || `${item.title || item.reason || "row"}_${idx}`);
+            if (!map.has(k)) map.set(k, item);
+          });
+          return Array.from(map.values());
+        };
+
+        const dominantNameIsDefault = !dominant.profile.name || dominant.profile.name === "طالب مجتهد";
+        const secondaryNameIsCustom = secondary.profile.name && secondary.profile.name !== "طالب مجتهد";
+
+        const dominantDailyDefault = Number(dominant.goals?.dailyHours) === 3 && Number(secondary.goals?.dailyHours) !== 3;
+        const dominantWeeklyDefault = Number(dominant.goals?.weeklyHours) === 20 && Number(secondary.goals?.weeklyHours) !== 20;
+
+        return {
+          weekStart: dominant.weekStart || secondary.weekStart || base.weekStart,
+          resetEpoch: effectiveEpoch,
+          goals: {
+            dailyHours: dominantDailyDefault ? secondary.goals.dailyHours : dominant.goals.dailyHours,
+            weeklyHours: dominantWeeklyDefault ? secondary.goals.weeklyHours : dominant.goals.weeklyHours
+          },
+          profile: {
+            name: dominantNameIsDefault && secondaryNameIsCustom ? secondary.profile.name : dominant.profile.name,
+            color: dominant.profile.color || secondary.profile.color || base.profile.color,
+            currentTopic: dominant.profile.currentTopic || secondary.profile.currentTopic || base.profile.currentTopic
+          },
+          streakDays: Math.max(dominant.streakDays, secondary.streakDays),
+          lastActiveDay: dominant.lastActiveDay >= secondary.lastActiveDay ? dominant.lastActiveDay : secondary.lastActiveDay,
+          xp: allowWeeklyAdditiveMerge ? Math.max(dominant.xp, secondary.xp) : dominant.xp,
+          points: allowWeeklyAdditiveMerge ? Math.max(dominant.points, secondary.points) : dominant.points,
+          morningMinutes: allowWeeklyAdditiveMerge ? Math.max(dominant.morningMinutes, secondary.morningMinutes) : dominant.morningMinutes,
+          nightMinutes: allowWeeklyAdditiveMerge ? Math.max(dominant.nightMinutes, secondary.nightMinutes) : dominant.nightMinutes,
+          sprintWins: Math.max(dominant.sprintWins, secondary.sprintWins),
+          studyMinutesByDay: mergedMinutesByDay,
+          achievements: allowWeeklyAdditiveMerge ? dedupeById(dominant.achievements, secondary.achievements) : dominant.achievements,
+          earnedPointsLog: allowWeeklyAdditiveMerge ? dedupeById(dominant.earnedPointsLog, secondary.earnedPointsLog) : dominant.earnedPointsLog,
+          lecturesAchievementsLog: allowWeeklyAdditiveMerge ? dedupeById(dominant.lecturesAchievementsLog, secondary.lecturesAchievementsLog) : dominant.lecturesAchievementsLog,
+          pastWeeks: dedupeById(dominant.pastWeeks, secondary.pastWeeks),
+          spacedReviews: dedupeById(dominant.spacedReviews, secondary.spacedReviews),
+          tasks: dominant.tasks.length >= secondary.tasks.length ? dominant.tasks : secondary.tasks,
+          subjects: dominant.subjects.length >= secondary.subjects.length ? dominant.subjects : secondary.subjects,
+          winWall: dedupeById(dominant.winWall, secondary.winWall)
+        };
+      }
+
+      function findBestSavedSnapshot() {
+        const candidates = [];
+        const keysToCheck = [
+          STORAGE_KEY,
+          LAST_GOOD_STATE_PREFIX + myUid,
+          LEGACY_STORAGE_KEY
+        ];
+
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          if (
+            k.startsWith("mozakra_state_") ||
+            k.startsWith(LAST_GOOD_STATE_PREFIX)
+          ) {
+            if (!keysToCheck.includes(k)) keysToCheck.push(k);
+          }
+        }
+
+        const currentEpoch = getResetEpochMarker();
+
+        for (const k of keysToCheck) {
+          try {
+            const raw = localStorage.getItem(k);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              const pEpoch = Number(parsed.resetEpoch) || 0;
+              if (currentEpoch > 0 && pEpoch < currentEpoch) {
+                continue;
               }
+              candidates.push({ key: k, data: parsed, score: scoreUserSnapshot(parsed) });
             }
-          }
-        } catch (_) {}
-        return null;
+          } catch (_) {}
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        return candidates;
       }
 
       function loadState() {
-        let migratedFromLegacy = false;
+        const base = defaultState();
         try {
-          const base = defaultState();
-          let raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            const legacy = findLegacyStateCandidate();
-            if (legacy) {
-              raw = JSON.stringify(legacy);
-              migratedFromLegacy = true;
-            }
+          const candidates = findBestSavedSnapshot();
+          if (!candidates.length) return base;
+
+          let combined = base;
+          for (let i = candidates.length - 1; i >= 0; i--) {
+            combined = mergeSnapshotsPreservingBest(combined, candidates[i].data, base);
           }
-          if (!raw) return base;
-          const p = JSON.parse(raw);
-          const parsedDailyGoal = Number(p.goals?.dailyHours);
-          const parsedWeeklyGoal = Number(p.goals?.weeklyHours);
-          const merged = {
-            weekStart: typeof p.weekStart === "string" ? p.weekStart : base.weekStart,
-            goals: {
-              dailyHours: Number.isFinite(parsedDailyGoal) && parsedDailyGoal >= 0.5 && parsedDailyGoal <= 24 ? parsedDailyGoal : base.goals.dailyHours,
-              weeklyHours: Number.isFinite(parsedWeeklyGoal) && parsedWeeklyGoal >= 1 && parsedWeeklyGoal <= 120 ? parsedWeeklyGoal : base.goals.weeklyHours
-            },
-            profile: {
-              name: typeof p.profile?.name === "string" && p.profile.name.trim() ? p.profile.name.trim() : base.profile.name,
-              color: typeof p.profile?.color === "string" ? p.profile.color : base.profile.color,
-              currentTopic: typeof p.profile?.currentTopic === "string" ? p.profile.currentTopic : base.profile.currentTopic
-            },
-            streakDays: Number(p.streakDays) || 1,
-            lastActiveDay: typeof p.lastActiveDay === "string" ? p.lastActiveDay : todayISO(),
-            xp: Number(p.xp) || 0,
-            points: Number(p.points) || 0,
-            morningMinutes: Number(p.morningMinutes) || 0,
-            nightMinutes: Number(p.nightMinutes) || 0,
-            sprintWins: Number(p.sprintWins) || 0,
-            studyMinutesByDay: p.studyMinutesByDay && typeof p.studyMinutesByDay === "object" ? p.studyMinutesByDay : {},
-            achievements: Array.isArray(p.achievements) ? p.achievements : [],
-            earnedPointsLog: Array.isArray(p.earnedPointsLog) ? p.earnedPointsLog : [],
-            lecturesAchievementsLog: Array.isArray(p.lecturesAchievementsLog) ? p.lecturesAchievementsLog : [],
-            pastWeeks: Array.isArray(p.pastWeeks) ? p.pastWeeks : [],
-            spacedReviews: Array.isArray(p.spacedReviews) ? p.spacedReviews : [],
-            tasks: Array.isArray(p.tasks) ? p.tasks : base.tasks,
-            subjects: Array.isArray(p.subjects) ? p.subjects : base.subjects
-          };
-          if (migratedFromLegacy) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-          }
-          return merged;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(combined));
+          localStorage.setItem(LAST_GOOD_STATE_PREFIX + myUid, JSON.stringify(combined));
+          return combined;
         } catch (_) {
-          return defaultState();
+          return base;
         }
       }
 
@@ -1402,11 +1541,13 @@
       let activeSprint = null;
       let roomFeedItems = [];
       let roomPointsLogs = [];
+      let roomDeductionsLogs = [];
       let dbRoomRef = null;
       let dbMembersRef = null;
       let dbSprintRef = null;
       let dbFeedRef = null;
       let dbPointsLogRef = null;
+      let dbDeductionsLogRef = null;
       let dbConnectedRef = null;
       let heartbeatTimer = null;
       let restPollTimer = null;
@@ -1650,7 +1791,6 @@
         }
       }
 
-      // Award +50 points and +50 XP for School
       function awardSchoolPoints() {
         const schoolPts = 50;
         const schoolXp = 50;
@@ -1671,6 +1811,7 @@
         const wMins = getWeeklyMinutes(state);
         const wAch = getWeeklyAchievementsCount(state);
         const oldPts = Number(state.points) || 0;
+        const resetTs = stampResetEpochMarker(Date.now());
         const archiveEntry = {
           weekStart: state.weekStart || getWeekStartISO(),
           archivedAt: todayISO(),
@@ -1686,6 +1827,7 @@
         }
 
         state.weekStart = getWeekStartISO();
+        state.resetEpoch = resetTs;
         state.points = 0;
         state.xp = 0;
         state.morningMinutes = 0;
@@ -1695,28 +1837,32 @@
         state.earnedPointsLog = [];
         state.lecturesAchievementsLog = [];
 
-        if (oldPts > 0) {
+        if (oldPts > 0 || wMins > 0) {
           publishPointsChange(-oldPts, autoMode ? "تصفير تلقائي لبداية أسبوع جديد" : "تصفير أسبوعي يدوي وأرشفة النقاط", 0, -wMins);
         }
 
-        saveAndSync();
+        saveAndSync(true);
         showToast(autoMode ? "بدأ أسبوع جديد! تم حفظ الأسبوع الماضي وأُبقِيَ الاستريك فقط." : "تم تصفير الأسبوع وحفظه في السجل مع بقاء الاستريك!");
       }
 
       function hardResetAllData() {
         const prevProfile = { ...state.profile };
         const prevGoals = { ...state.goals };
+        const resetTs = stampResetEpochMarker(Date.now());
         const fresh = defaultState();
         fresh.profile = prevProfile;
         fresh.goals = prevGoals;
+        fresh.resetEpoch = resetTs;
         fresh.streakDays = 0;
         fresh.lastActiveDay = todayISO();
         fresh.pastWeeks = [];
         fresh.spacedReviews = [];
+        fresh.winWall = [];
         state = fresh;
 
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(LAST_GOOD_STATE_PREFIX + myUid, JSON.stringify(state));
           localStorage.removeItem(LEGACY_STORAGE_KEY);
           localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify([]));
           localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify({ [myUid]: buildMemberRecord(true) }));
@@ -1727,7 +1873,7 @@
         activeSprint = null;
         lastAutoStartedSprintId = null;
         lastRewardedSprintId = null;
-        saveAndSync();
+        saveAndSync(true);
         showToast("تم التصفير الشامل وإعادة كل الساعات والنقاط إلى الصفر");
       }
 
@@ -1966,8 +2112,13 @@
       function getUnlockedBadges(st = state) {
         const hr = new Date().getHours();
         const isNightOwl = (st.achievements || []).some((a) => {
-          const t = a.timeStr || "";
-          return (hr >= 0 && hr < 5) || t.includes("١٢") || t.includes("١ ص") || t.includes("٢ ص");
+          const t = String(a.timeStr || "");
+          return (
+            (hr >= 0 && hr < 5) ||
+            t.includes("١٢") || t.includes("١ ص") || t.includes("٢ ص") ||
+            t.includes("12:") || t.includes("01:") || t.includes("02:") ||
+            t.includes("1:") || t.includes("2:")
+          );
         }) || (Number(st.nightMinutes) || 0) >= 60;
         const isMorningHero = (Number(st.morningMinutes) || 0) >= 60;
         const isStreak7 = (Number(st.streakDays) || 0) >= 7;
@@ -1998,6 +2149,7 @@
           weeklyTasks: Number(getWeeklyTasksCompletedCount(state)) || 0,
           weeklyAchievements: Number(getWeeklyAchievementsCount(state)) || 0,
           sprintWins: Number(state.sprintWins) || 0,
+          resetEpoch: Number(state.resetEpoch) || getResetEpochMarker(),
           updatedAt: Date.now()
         };
       }
@@ -2042,6 +2194,39 @@
         } catch (_) {
           return [];
         }
+      }
+
+      function mergeRemoteMemberEntry(uid, incoming, prevItem) {
+        const id = String(uid || incoming?.uid || "");
+        if (!id) return null;
+        if (id === myUid) {
+          return buildMemberRecord(!isPageClosing);
+        }
+        const inc = incoming && typeof incoming === "object" ? incoming : {};
+        const prev = prevItem && typeof prevItem === "object" ? prevItem : null;
+        if (!prev) {
+          return { ...inc, uid: id };
+        }
+
+        const incTs = Number(inc.updatedAt) || 0;
+        const prevTs = Number(prev.updatedAt) || 0;
+        const incIsNewer = incTs > prevTs;
+
+        const base = incIsNewer ? { ...prev, ...inc } : { ...inc, ...prev };
+        return {
+          ...base,
+          uid: id,
+          name: (incIsNewer ? inc.name : prev.name) || prev.name || inc.name || "متنافس",
+          color: (incIsNewer ? inc.color : prev.color) || prev.color || inc.color || "#38bdf8",
+          currentTopic: incIsNewer ? (inc.currentTopic ?? prev.currentTopic ?? "") : (prev.currentTopic ?? inc.currentTopic ?? ""),
+          levelTitle: (incIsNewer ? inc.levelTitle : prev.levelTitle) || prev.levelTitle || inc.levelTitle || "مستوى 1",
+          points: incIsNewer ? (Number(inc.points) || 0) : Math.max(Number(prev.points) || 0, Number(inc.points) || 0),
+          weeklyMinutes: incIsNewer ? (Number(inc.weeklyMinutes) || 0) : Math.max(Number(prev.weeklyMinutes) || 0, Number(inc.weeklyMinutes) || 0),
+          todayMinutes: incIsNewer ? (Number(inc.todayMinutes) || 0) : Math.max(Number(prev.todayMinutes) || 0, Number(inc.todayMinutes) || 0),
+          streakDays: incIsNewer ? (Number(inc.streakDays) || 0) : Math.max(Number(prev.streakDays) || 0, Number(inc.streakDays) || 0),
+          sprintWins: incIsNewer ? (Number(inc.sprintWins) || 0) : Math.max(Number(prev.sprintWins) || 0, Number(inc.sprintWins) || 0),
+          updatedAt: Math.max(incTs, prevTs)
+        };
       }
 
       function pushRoomEvent(text, kind = "reaction") {
@@ -2149,7 +2334,6 @@
           lastAutoStartedSprintId !== incomingSprint.id
         ) {
           lastAutoStartedSprintId = incomingSprint.id;
-          // Respect solo priority mode so group sprints do not override independent solo study
           if (soloPriorityMode) {
             showToast(`⚡ بدأ تحدٍ جماعي في الغرفة — مؤقتك "لوحدي" مستمر بأولوية قصوى`);
           } else {
@@ -2190,7 +2374,8 @@
               for (const [k, item] of Object.entries(roomData.members)) {
                 if (item && typeof item === "object") {
                   const id = String(item.uid || k);
-                  nextMap[id] = { ...item, uid: id };
+                  const mergedMember = mergeRemoteMemberEntry(id, item, remoteMembers[id]);
+                  if (mergedMember) nextMap[id] = mergedMember;
                 }
               }
               nextMap[myUid] = buildMemberRecord(!isPageClosing);
@@ -2254,23 +2439,23 @@
         const payload = buildMemberRecord(forceOnline);
         if (!payload.uid) return false;
         try {
-          const putResp = await fetch(
+          const patchResp = await fetch(
             buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(myUid)}`),
             {
-              method: "PUT",
+              method: "PATCH",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(payload),
               keepalive: !forceOnline
             }
           );
-          if (putResp.status === 401 || putResp.status === 403) {
-            const errBody = await putResp.text().catch(() => "");
-            setFirebaseWriteErrorBadge({ status: putResp.status, code: "PERMISSION_DENIED", message: errBody || "Permission denied" });
+          if (patchResp.status === 401 || patchResp.status === 403) {
+            const errBody = await patchResp.text().catch(() => "");
+            setFirebaseWriteErrorBadge({ status: patchResp.status, code: "PERMISSION_DENIED", message: errBody || "Permission denied" });
             return false;
           }
-          if (!putResp.ok) {
-            const errBody = await putResp.text().catch(() => "");
-            setFirebaseWriteErrorBadge({ status: putResp.status, message: errBody || putResp.statusText });
+          if (!patchResp.ok) {
+            const errBody = await patchResp.text().catch(() => "");
+            setFirebaseWriteErrorBadge({ status: patchResp.status, message: errBody || patchResp.statusText });
             return false;
           }
           if (forceOnline) {
@@ -2331,7 +2516,7 @@
             } catch (_) {}
           }
           memberRef
-            .set(payload)
+            .update(payload)
             .then(() => {
               if (activeOnline) clearFirebaseErrorBadge();
             })
@@ -2375,7 +2560,7 @@
             navigator.sendBeacon(url, new Blob([bodyStr], { type: "application/json" }));
           } else {
             fetch(url, {
-              method: "PUT",
+              method: "PATCH",
               headers: { "Content-Type": "application/json" },
               body: bodyStr,
               keepalive: true
@@ -2416,10 +2601,24 @@
         }
       });
 
-      function saveAndSync() {
+      function saveAndSync(forceOverwriteBackup = false) {
         try {
+          state.resetEpoch = Math.max(Number(state.resetEpoch) || 0, getResetEpochMarker());
+          const prevRaw = localStorage.getItem(STORAGE_KEY);
+          const prevObj = prevRaw ? JSON.parse(prevRaw) : null;
+          const safeState = (!forceOverwriteBackup && prevObj)
+            ? mergeSnapshotsPreservingBest(state, prevObj, defaultState())
+            : state;
+
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (_) {}
+          if (forceOverwriteBackup || scoreUserSnapshot(state) >= scoreUserSnapshot(safeState)) {
+            localStorage.setItem(LAST_GOOD_STATE_PREFIX + myUid, JSON.stringify(state));
+          }
+        } catch (_) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (__) {}
+        }
 
         const rec = buildMemberRecord(!isPageClosing);
         saveLocalRoomCache(rec);
@@ -2510,7 +2709,8 @@
                   for (const [k, item] of Object.entries(val)) {
                     if (item && typeof item === "object") {
                       const id = String(item.uid || k);
-                      nextMap[id] = { ...item, uid: id };
+                      const mergedMember = mergeRemoteMemberEntry(id, item, remoteMembers[id]);
+                      if (mergedMember) nextMap[id] = mergedMember;
                     }
                   }
                 }
@@ -2762,6 +2962,8 @@
         if (!sprintObj || !sprintObj.id || lastRewardedSprintId === sprintObj.id) return;
         const currentlyOnline = !isPageClosing && document.visibilityState !== "hidden";
         if (!currentlyOnline) return;
+        const wasEngagedHere = (lastAutoStartedSprintId === sprintObj.id) || (currentSprintParticipation && currentSprintParticipation.sprintId === sprintObj.id);
+        if (!wasEngagedHere) return;
         lastRewardedSprintId = sprintObj.id;
 
         const fullSprintMins = Math.max(1, Math.min(240, Number(sprintObj.durationMins) || 60));
@@ -3089,13 +3291,21 @@
 
         let elapsedMins = 0;
         if (openSessionMode) {
+          if (openElapsedSecs < 10) {
+            showToast("ابدأ الجلسة المفتوحة لبضع ثوانٍ أو دقائق قبل تحويلها لنقاط");
+            return;
+          }
           elapsedMins = Math.max(1, Math.round(openElapsedSecs / 60));
           openElapsedSecs = 0;
           renderTimerDisplay(true);
         } else {
           const totalSecs = timerMinutes * 60;
           const spentSecs = Math.max(0, totalSecs - secondsLeft);
-          elapsedMins = spentSecs > 0 ? Math.max(1, Math.round(spentSecs / 60)) : timerMinutes;
+          if (spentSecs < 10) {
+            showToast("لم يمضِ وقت كافٍ على الجلسة لتحويله إلى نقاط");
+            return;
+          }
+          elapsedMins = Math.max(1, Math.round(spentSecs / 60));
           secondsLeft = timerMinutes * 60;
           renderTimerDisplay(true);
         }
@@ -3127,6 +3337,10 @@
       });
 
       function writeSprintToFirebase(sprintObj) {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 بدء التحدي الجماعي مقتصر على الـ UID الخاص بك فقط");
+          return;
+        }
         if (dbSprintRef) {
           dbSprintRef.set(sprintObj).catch(setFirebaseWriteErrorBadge);
         } else {
@@ -3274,6 +3488,7 @@
           if (pauseBtn) pauseBtn.disabled = true;
           if (cancelBtn) cancelBtn.disabled = true;
           el.textContent = "لا يوجد تحدٍ نشط الآن — يبدأ عند الجميع تلقائياً وعند انتهائه تُحتسب النقاط والإضافات للجميع!";
+          applyChallengeHostLockUI();
           return;
         }
         if (activeSprint.status === "active") {
@@ -3318,6 +3533,7 @@
           if (cancelBtn) cancelBtn.disabled = true;
           el.innerHTML = `<span class="pill gold">اكتمل التحدي 👑</span> تم احتساب النقاط +40 نقطة إضافية للجميع`;
         }
+        applyChallengeHostLockUI();
       }
 
       document.getElementById("manualDateInput").value = todayISO();
@@ -3553,8 +3769,7 @@
         }
         state.goals = state.goals || {};
         state.goals.dailyHours = Math.round(val * 2) / 2;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-        renderHourGoalBars();
+        saveAndSync();
         showToast(`تم تحديد هدف اليوم: ${state.goals.dailyHours} ساعة`);
       });
 
@@ -3567,8 +3782,7 @@
         }
         state.goals = state.goals || {};
         state.goals.weeklyHours = Math.round(val * 2) / 2;
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-        renderHourGoalBars();
+        saveAndSync();
         showToast(`تم تحديد هدف الأسبوع: ${state.goals.weeklyHours} ساعة`);
       });
 
@@ -3774,7 +3988,9 @@
       });
 
       document.getElementById("hardResetAllBtn").addEventListener("click", () => {
-        hardResetAllData();
+        if (window.confirm("هل أنت متأكد من التصفير الشامل لكل الساعات والنقاط والإنجازات؟")) {
+          hardResetAllData();
+        }
       });
 
       document.getElementById("clearAchievementsLogBtn").addEventListener("click", () => {
@@ -4150,39 +4366,6 @@
           .join("");
       }
 
-      function renderRoomPointsLog() {
-        const el = document.getElementById("roomPointsLogList");
-        if (!roomPointsLogs.length) {
-          el.innerHTML = `<div class="log-meta">لم تُسجَّل أي حركات نقاط أو ساعات في الغرفة بعد.</div>`;
-          return;
-        }
-        el.innerHTML = roomPointsLogs
-          .slice(0, 35)
-          .map((item) => {
-            const d = Number(item.delta) || 0;
-            const sign = d > 0 ? `+${d}` : String(d);
-            const pillClass = d > 0 ? "ok" : "danger";
-            const minsVal = Number(item.minutesDelta) || 0;
-            const hrsText = minsVal !== 0
-              ? `${minsVal > 0 ? "+" : ""}${(minsVal / 60).toFixed(2)} س (${minsVal} د)`
-              : `إجمالي الأسبوع: ${Number(item.totalWeekHours || 0).toFixed(1)} س`;
-            return `
-              <div class="points-log-row">
-                <div>
-                  <strong>${escapeHtml(item.userName || "متنافس")}</strong>:
-                  <span>${escapeHtml(item.reason || "")}</span>
-                  <div class="log-meta">⏱️ ${escapeHtml(hrsText)} • (${escapeHtml(item.timeStr || "")})</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-                  <span class="pill">${escapeHtml(hrsText)}</span>
-                  <span class="pill ${pillClass}">${sign} ن</span>
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-      }
-
       function formatRelativeLastSeen(updatedAtVal) {
         const ts = Number(updatedAtVal);
         if (!Number.isFinite(ts) || ts <= 0) return "";
@@ -4226,12 +4409,7 @@
         const countPill = document.getElementById("onlineCountPill");
         const allMembers = Object.values(remoteMembers || {})
           .filter((m) => m && m.uid)
-          .map((m) => {
-            if (m.uid === myUid) return m;
-            const adj = computeAdjustedMemberRecord(m);
-            remoteMembers[m.uid] = adj;
-            return adj;
-          });
+          .map((m) => (m.uid === myUid ? m : computeAdjustedMemberRecord(m)));
         const meRecord = buildMemberRecord(!isPageClosing);
         const existingMeIdx = allMembers.findIndex((m) => m.uid === myUid);
         if (existingMeIdx >= 0) {
@@ -4298,6 +4476,8 @@
             showToast(`تم إرسال تشجيع بصوت تحفيزي إلى ${targetName}`);
           });
         });
+
+        populateAdminMemberSelect();
       }
 
       document.getElementById("joinRoomBtn").addEventListener("click", () => {
@@ -4324,46 +4504,6 @@
           .replace(/'/g, "&#39;");
       }
 
-      function renderAll() {
-        syncHeaderUserUI();
-        syncSoloPriorityUI();
-        renderWeeklyAndAchievements();
-        renderTasks();
-        renderSubjects();
-        renderLeaderboardAndHonor();
-        renderSprintBanner();
-        renderRoomFeed();
-        renderRoomPointsLog();
-      }
-
-
-      // --- Guard against phantom 90-point group sprint award on device open/join ---
-      const GUARD_NO_AUTO_90_KEY = "mozakra_guard_no_auto_90_v1_" + myUid;
-      if (!localStorage.getItem(GUARD_NO_AUTO_90_KEY)) {
-        localStorage.setItem(GUARD_NO_AUTO_90_KEY, "1");
-        if (Array.isArray(state.earnedPointsLog)) {
-          state.earnedPointsLog = state.earnedPointsLog.filter((item) => {
-            const r = String(item?.reason || "");
-            const isPhantomSprint90 = (Number(item?.points) === 90) && (r.includes("تحدي") || r.includes("Sprint") || r.includes("جماعي"));
-            if (isPhantomSprint90) {
-              addPointsSafely(-90);
-              return false;
-            }
-            return true;
-          });
-        }
-      }
-
-      // Wrap awardSharedSprintCompletionToMe to ensure it only runs after an explicit live sprint completion in this session
-      const _origAwardSprint = awardSharedSprintCompletionToMe;
-      awardSharedSprintCompletionToMe = function (sprintObj) {
-        if (!sprintObj || !sprintObj.id) return;
-        const wasEngagedHere = (lastAutoStartedSprintId === sprintObj.id) || (currentSprintParticipation && currentSprintParticipation.sprintId === sprintObj.id);
-        if (!wasEngagedHere) return;
-        return _origAwardSprint(sprintObj);
-      };
-
-      // --- 1. Time-of-Day Ambience ---
       const AMBIENCE_PREF_KEY = "mozakra_ambience_mode_v1_" + myUid;
       let ambienceMode = localStorage.getItem(AMBIENCE_PREF_KEY) || "auto";
 
@@ -4409,7 +4549,6 @@
         if (ambienceMode === "auto") applyAmbience();
       }, 60000);
 
-      // --- 2. Daily Study Boost (Higher Rewards, Once Per Day) ---
       const DAILY_BOOST_KEY = "mozakra_daily_boost_v1_" + myUid;
       const BOOST_POOL = [
         {
@@ -4533,7 +4672,6 @@
         showToast(`🎁 مبروك! تم تحصيل +${pts} نقطة من بطاقة حظ اليوم`);
       });
 
-      // --- 3. Growing Scene / Progress Visual ---
       function renderGrowingScene() {
         const tower = document.getElementById("beaconTower");
         const pctPill = document.getElementById("growingScenePctPill");
@@ -4564,7 +4702,6 @@
         subEl.textContent = `إنجاز اليوم: ${todayMins} دقيقة مذاكرة • ${todayAchs} إنجازات مسجلة.`;
       }
 
-      // --- 4. Win Wall ---
       if (!Array.isArray(state.winWall)) {
         state.winWall = [
           { id: "ww_init_1", text: "بداية قوية على لوحة مذاكرة 🎯", timeStr: "اليوم" }
@@ -4615,707 +4752,454 @@
         showToast("🏆 تمت إضافة لحظة الفوز إلى الحائط!");
       });
 
-      // --- 5. Quick Study / Break Toggle with Gap Logging ---
       let lastSwitchTimestamp = Date.now();
-      let currentFocusBreakMode = "study"; // "study" | "break"
+      let currentFocusBreakMode = "study";
 
       document.getElementById("quickStudyBreakBtn")?.addEventListener("click", () => {
-        const now = Date.now();
-        const diffSecs = Math.max(1, Math.round((now - lastSwitchTimestamp) / 1000));
-        const diffMins = Math.max(1, Math.round(diffSecs / 60));
-        const diffFormatted = diffSecs < 60 ? `${diffSecs} ثانية` : `${diffMins} دقيقة`;
-        lastSwitchTimestamp = now;
+        const nowTs = Date.now();
+        const elapsedMins = Math.round((nowTs - lastSwitchTimestamp) / 60000);
+        lastSwitchTimestamp = nowTs;
 
         if (currentFocusBreakMode === "study") {
           currentFocusBreakMode = "break";
           setPresetMinutes(5);
           startLocalTimerEngine(5 * 60);
-          const logMsg = `تبديل سريع: من (مذاكرة) إلى (راحة) — الفارق الزمني المسجل: ${diffFormatted}`;
-          logAchievement(logMsg, "switch", 0, 0, "Live", 0);
-          recordLectureOrAchievement(logMsg, "achievement", `فارق ${diffFormatted}`);
-          showToast(`☕ تم الانتقال للراحة (5 د) وتسجيل الفارق: ${diffFormatted}`);
+          showToast("☕ تم التبديل إلى وضع الراحة (5 دقائق)");
         } else {
           currentFocusBreakMode = "study";
           setPresetMinutes(25);
           startLocalTimerEngine(25 * 60);
-          const logMsg = `تبديل سريع: من (راحة) إلى (مذاكرة) — الفارق الزمني المسجل: ${diffFormatted}`;
-          logAchievement(logMsg, "switch", 0, 0, "Live", 0);
-          recordLectureOrAchievement(logMsg, "achievement", `فارق ${diffFormatted}`);
-          showToast(`🎯 تم الانتقال للمذاكرة (25 د) وتسجيل الفارق: ${diffFormatted}`);
+          showToast("📚 تم التبديل إلى وضع المذاكرة (25 دقيقة)");
         }
-        saveAndSync();
+
+        if (elapsedMins >= 1) {
+          pushRoomEvent(`🔄 ${state.profile.name} بدّل الوضع بعد ${elapsedMins} دقيقة`, "mode_switch");
+        }
       });
 
-      const _origRenderAll = renderAll;
-      renderAll = function () {
-        _origRenderAll();
-        renderDailyBoost();
-        renderGrowingScene();
-        renderWinWall();
-        if (typeof applyChallengeHostLockUI === "function") {
-          applyChallengeHostLockUI();
-        }
-      };
-      renderDailyBoost();
-      renderGrowingScene();
-      renderWinWall();
-
-
-      // --- Strict UID-Locked Group Challenge Host (Only UID LX6QrcRMKdbph603chKJAdSkbfy2 can control group sprints) ---
-
       function isThisDeviceChallengeHost() {
-        autoRecognizeOwnerUid();
-        return (
-          String(myUid || "").trim() === AUTHORIZED_CHALLENGE_HOST_UID &&
-          localStorage.getItem(HOST_UNLOCK_KEY) === "1"
-        );
-      }
-
-      const bindOwnerUidBtn = document.getElementById("bindOwnerUidBtn");
-      if (bindOwnerUidBtn) {
-        if (isThisDeviceChallengeHost()) {
-          bindOwnerUidBtn.className = "btn btn-sm btn-good";
-          bindOwnerUidBtn.textContent = "👑 حساب المشرف (UID مفعّل)";
-        }
-        bindOwnerUidBtn.addEventListener("click", () => {
-          if (isThisDeviceChallengeHost()) {
-            showToast("تم التحقق وتفعيل صلاحيات المشرف على هذا الجهاز");
-            return;
-          }
-          const entered = window.prompt("أدخل UID المشرف الخاص بك لتفعيل صلاحيات التحكم على هذا الجهاز فقط:");
-          if (!entered) return;
-          if (entered.trim() === AUTHORIZED_CHALLENGE_HOST_UID) {
-            const oldUid = myUid;
-            myUid = AUTHORIZED_CHALLENGE_HOST_UID;
-            localStorage.setItem(UID_KEY, myUid);
-            localStorage.setItem(HOST_UNLOCK_KEY, "1");
-            if (oldUid && !localStorage.getItem("mozakra_state_v2_" + myUid) && localStorage.getItem("mozakra_state_v2_" + oldUid)) {
-              localStorage.setItem("mozakra_state_v2_" + myUid, localStorage.getItem("mozakra_state_v2_" + oldUid));
-            }
-            showToast("✅ تم ربط جهازك بـ UID المشرف بنجاح! جاري التحديث...");
-            setTimeout(() => window.location.reload(), 600);
-          } else {
-            showToast("❌ الـ UID غير صحيح — صلاحيات المشرف مخصصة لك أنت فقط");
-          }
-        });
-      }
-
-      const canControlGroupChallenge = isThisDeviceChallengeHost();
-      const challengeHostBadge = document.createElement("span");
-      challengeHostBadge.id = "challengeHostStatusPill";
-      challengeHostBadge.className = canControlGroupChallenge ? "pill ok" : "pill warn";
-      challengeHostBadge.textContent = canControlGroupChallenge
-        ? "👑 جهازك هو المُشغِّل الوحيد للتحدي"
-        : "🔒 التحكم للمشرف • متاح لك مزامنة المؤقت فقط";
-      challengeHostBadge.style.display = "inline-flex";
-
-      const sprintBannerHeaderRow = document.querySelector(".sprint-banner > div");
-      if (sprintBannerHeaderRow) {
-        sprintBannerHeaderRow.appendChild(challengeHostBadge);
+        return myUid === AUTHORIZED_CHALLENGE_HOST_UID;
       }
 
       function applyChallengeHostLockUI() {
-        const allowed = isThisDeviceChallengeHost();
-        const sprintBannerEl = document.querySelector(".sprint-banner");
-        const adminBoxEl = document.getElementById("roomAdminControlBox");
-        const badgeEl = document.getElementById("challengeHostStatusPill");
+        const isHost = isThisDeviceChallengeHost();
         const startBtn = document.getElementById("startSprintBtn");
         const pauseBtn = document.getElementById("pauseSprintBtn");
         const cancelBtn = document.getElementById("cancelSprintBtn");
-        const durSel = document.getElementById("sprintMinutesSelect");
-        const syncBtn = document.getElementById("joinActiveSprintBtn");
+        const sprintSel = document.getElementById("sprintMinutesSelect");
+        const adminBox = document.getElementById("roomAdminControlBox");
+        const clearDedBtn = document.getElementById("clearDeductionsLogBtn");
 
-        if (sprintBannerEl) {
-          sprintBannerEl.style.display = "block";
+        if (startBtn) {
+          startBtn.disabled = !isHost;
+          startBtn.title = isHost ? "بدء تحدٍ جماعي" : "مخصص لـ UID المشرف فقط";
         }
-        if (badgeEl) {
-          badgeEl.style.display = "inline-flex";
-          badgeEl.className = allowed ? "pill ok" : "pill warn";
-          badgeEl.textContent = allowed
-            ? "👑 جهازك هو المُشغِّل الوحيد للتحدي"
-            : "🔒 التحكم للمشرف • متاح لك مزامنة المؤقت فقط";
+        if (pauseBtn) {
+          pauseBtn.disabled = !isHost || !(activeSprint && activeSprint.status === "active");
+          pauseBtn.title = isHost ? "إيقاف التحدي مؤقتاً" : "مخصص لـ UID المشرف فقط";
         }
-        if (syncBtn) {
-          syncBtn.disabled = false;
+        if (cancelBtn) {
+          cancelBtn.disabled = !isHost || !(activeSprint && (activeSprint.status === "active" || activeSprint.status === "paused"));
+          cancelBtn.title = isHost ? "إلغاء التحدي" : "مخصص لـ UID المشرف فقط";
         }
-
-        if (!allowed) {
-          if (adminBoxEl) adminBoxEl.style.display = "none";
-          if (startBtn) {
-            startBtn.disabled = true;
-            startBtn.style.display = "none";
-          }
-          if (pauseBtn) {
-            pauseBtn.disabled = true;
-            pauseBtn.style.display = "none";
-          }
-          if (cancelBtn) {
-            cancelBtn.disabled = true;
-            cancelBtn.style.display = "none";
-          }
-          if (durSel) {
-            durSel.disabled = true;
-            durSel.style.display = "none";
-          }
-        } else {
-          if (adminBoxEl) adminBoxEl.style.display = "block";
-          if (startBtn) {
-            startBtn.disabled = false;
-            startBtn.style.display = "inline-flex";
-          }
-          if (durSel) {
-            durSel.disabled = false;
-            durSel.style.display = "inline-block";
-          }
-          if (pauseBtn) {
-            pauseBtn.style.display = "inline-flex";
-          }
-          if (cancelBtn) {
-            cancelBtn.style.display = "inline-flex";
-          }
+        if (sprintSel) {
+          sprintSel.disabled = !isHost;
+        }
+        if (adminBox) {
+          adminBox.style.display = isHost ? "block" : "none";
+        }
+        if (clearDedBtn) {
+          clearDedBtn.style.display = isHost ? "inline-flex" : "none";
         }
       }
 
-      const _origWriteSprintToFirebase = writeSprintToFirebase;
-      writeSprintToFirebase = function (sprintObj) {
-        if (!isThisDeviceChallengeHost()) {
-          showToast("🔒 بدء التحدي الجماعي مقتصر على الـ UID الخاص بك فقط");
-          return;
-        }
-        return _origWriteSprintToFirebase(sprintObj);
-      };
-
-      // Hard-block any non-authorized UID from starting a group sprint even if called programmatically
-      const _origStartBtn = document.getElementById("startSprintBtn");
-      if (_origStartBtn) {
-        const origClickDescriptor = Object.getOwnPropertyDescriptor(_origStartBtn, "click");
-        const guardedStartHandler = function (ev) {
-          if (!isThisDeviceChallengeHost()) {
-            if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
-            if (ev && typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
-            showToast("🔒 مسموح ببدء تحدي السرعة من الـ UID الخاص بك فقط");
-            return false;
-          }
-        };
-        _origStartBtn.addEventListener("click", guardedStartHandler, true);
-      }
-
-      const _origRenderSprintBanner = renderSprintBanner;
-      renderSprintBanner = function () {
-        _origRenderSprintBanner();
-        applyChallengeHostLockUI();
-      };
-
-      const _startSprintBtnEl = document.getElementById("startSprintBtn");
-      if (_startSprintBtnEl && !isThisDeviceChallengeHost()) {
-        _startSprintBtnEl.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          showToast("🔒 مسموح ببدء التحدي الجماعي من جهازك أنت فقط");
-        }, true);
-      }
-
-      const _pauseSprintBtnEl = document.getElementById("pauseSprintBtn");
-      if (_pauseSprintBtnEl && !isThisDeviceChallengeHost()) {
-        _pauseSprintBtnEl.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          showToast("🔒 التحكم في التحدي الجماعي متاح من جهازك أنت فقط");
-        }, true);
-      }
-
-      const _cancelSprintBtnEl = document.getElementById("cancelSprintBtn");
-      if (_cancelSprintBtnEl && !isThisDeviceChallengeHost()) {
-        _cancelSprintBtnEl.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-          showToast("🔒 إلغاء التحدي الجماعي متاح من جهازك أنت فقط");
-        }, true);
-      }
-
-      applyChallengeHostLockUI();
-
-
-      // --- Admin Control Over Members, Extra Points & Room Log ---
-      let dbAdminAdjRef = null;
-      const APPLIED_ADMIN_CMDS_KEY = "mozakra_applied_admin_cmds_v1_" + myUid;
-
-      function loadAppliedAdminCmdIds() {
-        try {
-          const raw = localStorage.getItem(APPLIED_ADMIN_CMDS_KEY);
-          const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
-        } catch (_) {
-          return [];
-        }
+      const ADMIN_APPLIED_CMDS_KEY = "mozakra_applied_admin_cmds_v1_" + myUid;
+      let appliedAdminCmdIds = {};
+      try {
+        appliedAdminCmdIds = JSON.parse(localStorage.getItem(ADMIN_APPLIED_CMDS_KEY) || "{}") || {};
+      } catch (_) {
+        appliedAdminCmdIds = {};
       }
 
       function markAdminCmdApplied(cmdId) {
         if (!cmdId) return;
-        const list = loadAppliedAdminCmdIds();
-        if (!list.includes(cmdId)) {
-          list.push(cmdId);
-          try {
-            localStorage.setItem(APPLIED_ADMIN_CMDS_KEY, JSON.stringify(list.slice(-120)));
-          } catch (_) {}
-        }
-      }
-
-      const ADMIN_DEDUCT_LEDGER_KEY = "mozakra_admin_deduct_ledger_v1_" + myUid;
-
-      function loadAdminDeductLedger() {
+        appliedAdminCmdIds[cmdId] = Date.now();
         try {
-          const raw = localStorage.getItem(ADMIN_DEDUCT_LEDGER_KEY);
-          const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
-        } catch (_) {
-          return [];
-        }
-      }
-
-      function recordAdminLedgerEntry(entry) {
-        if (!entry || !entry.cmdId || !entry.targetUid) return;
-        const list = loadAdminDeductLedger().filter((x) => x && x.cmdId !== entry.cmdId);
-        list.push(entry);
-        try {
-          localStorage.setItem(ADMIN_DEDUCT_LEDGER_KEY, JSON.stringify(list.slice(-200)));
+          localStorage.setItem(ADMIN_APPLIED_CMDS_KEY, JSON.stringify(appliedAdminCmdIds));
         } catch (_) {}
       }
 
-      function computeAdjustedMemberRecord(rawMember) {
-        if (!rawMember || !rawMember.uid) return rawMember;
-        const copy = { ...rawMember };
-        if (copy.uid === myUid) return copy;
-
-        const ledger = loadAdminDeductLedger().filter((x) => x && x.targetUid === copy.uid);
-        if (!ledger.length) return copy;
-
-        const memberSince = Number(copy.updatedAt) || Date.now();
-        let pts = Number(copy.points) || 0;
-        let mins = Number(copy.weeklyMinutes) || 0;
-
-        for (const item of ledger) {
-          const cmdTs = Number(item.ts) || 0;
-          if (item.action === "zero_points") {
-            if (cmdTs >= memberSince - 15000) {
-              pts = 0;
-            }
-          } else if (item.action === "deduct") {
-            const dPts = Math.max(0, Number(item.deductPoints) || 0);
-            const dMins = Math.max(0, Number(item.deductMinutes) || 0);
-            if (item.appliedToMember !== true || cmdTs >= memberSince - 15000) {
-              pts = Math.max(0, pts - dPts);
-              mins = Math.max(0, mins - dMins);
-            }
-          }
-        }
-
-        copy.points = pts;
-        copy.weeklyMinutes = mins;
-        copy.weeklyHours = Number((mins / 60).toFixed(2));
-        return copy;
+      function isDeductionEntry(entry) {
+        if (!entry) return false;
+        const dPts = Number(entry.delta) || 0;
+        const dMins = Number(entry.minutesDelta) || 0;
+        const r = String(entry.reason || "");
+        return dPts < 0 || dMins < 0 || r.includes("خصم") || r.includes("تصفير") || r.includes("حذف");
       }
 
-      function writeAdjustedMemberToFirebase(targetUid, adjustedMember) {
-        if (!targetUid || !adjustedMember || targetUid === myUid) return;
-        const payload = {
-          ...adjustedMember,
-          uid: targetUid
+      function syncDeductionToRoom(entry) {
+        if (!entry || !isDeductionEntry(entry)) return;
+        const dedEntry = {
+          ...entry,
+          id: entry.id || ("ded_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6)),
+          ts: Number(entry.ts) || Date.now()
         };
-        if (dbMembersRef && typeof dbMembersRef.child === "function") {
-          dbMembersRef.child(targetUid).set(payload).catch(() => {});
+        const exists = roomDeductionsLogs.some((x) => x.id === dedEntry.id || (x.ts === dedEntry.ts && x.reason === dedEntry.reason && x.uid === dedEntry.uid));
+        if (!exists) {
+          roomDeductionsLogs = [dedEntry, ...roomDeductionsLogs].slice(0, 40);
+          try {
+            localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomDeductionsLogs));
+          } catch (_) {}
+          renderRoomDeductionsLog();
+        }
+
+        if (dbRoomRef) {
+          dbRoomRef.child("deductions_log").push(dedEntry).catch(() => {});
         } else {
-          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(targetUid)}`), {
-            method: "PUT",
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/deductions_log`), {
+            method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(dedEntry)
           }).catch(() => {});
         }
       }
 
       function applyIncomingAdminCommand(cmd) {
-        if (!cmd || !cmd.cmdId || cmd.targetUid !== myUid) return;
-        const applied = loadAppliedAdminCmdIds();
-        if (applied.includes(cmd.cmdId)) return;
+        if (!cmd || !cmd.cmdId || appliedAdminCmdIds[cmd.cmdId]) return;
         markAdminCmdApplied(cmd.cmdId);
 
-        const reason = String(cmd.reason || "تعديل من المشرف").trim();
-        if (cmd.action === "zero_points") {
-          const prevPts = Number(state.points) || 0;
+        const ptsDelta = Number(cmd.pointsDelta) || 0;
+        const minsDelta = Number(cmd.minutesDelta) || 0;
+        const forceZeroPts = Boolean(cmd.zeroPoints);
+        const reason = String(cmd.reason || "تعديل إداري من المشرف");
+
+        let actualPtsChange = 0;
+        let actualMinsChange = 0;
+
+        if (forceZeroPts) {
+          const curPts = Number(state.points) || 0;
+          actualPtsChange = -curPts;
           state.points = 0;
-          if (Array.isArray(state.earnedPointsLog)) {
-            state.earnedPointsLog = [];
+        } else if (ptsDelta !== 0) {
+          const prevPts = Number(state.points) || 0;
+          if (ptsDelta < 0) {
+            addPointsSafely(ptsDelta);
+            actualPtsChange = (Number(state.points) || 0) - prevPts;
+          } else {
+            addPointsSafely(ptsDelta);
+            actualPtsChange = (Number(state.points) || 0) - prevPts;
           }
-          if (prevPts > 0) {
-            publishPointsChange(-prevPts, `تصفير النقاط بواسطة المشرف (${reason})`, 0, 0);
-          }
-          saveAndSync();
-          showToast(`⚠️ قام المشرف بتصفير نقاطك (${reason})`);
-          return;
         }
 
-        const ptsDeduct = Math.max(0, Number(cmd.deductPoints) || 0);
-        const minsDeduct = Math.max(0, Number(cmd.deductMinutes) || 0);
-        const xpDeduct = Math.max(0, Number(cmd.deductXp) || (minsDeduct > 0 ? (Math.round((minsDeduct / 60) * 100) || 10) : ptsDeduct));
-
-        if (ptsDeduct > 0) addPointsSafely(-ptsDeduct);
-        if (minsDeduct > 0) deductStudyMinutesSafely(minsDeduct, todayISO());
-        if (xpDeduct > 0) addXpSafely(-xpDeduct);
-
-        if (ptsDeduct > 0 && Array.isArray(state.earnedPointsLog) && state.earnedPointsLog.length) {
-          let remPts = ptsDeduct;
-          state.earnedPointsLog = state.earnedPointsLog.filter((entry) => {
-            if (remPts <= 0) return true;
-            const ep = Number(entry.points) || 0;
-            if (ep <= remPts) {
-              remPts -= ep;
-              return false;
-            }
-            entry.points = Math.max(0, ep - remPts);
-            remPts = 0;
-            return true;
-          });
+        if (minsDelta < 0) {
+          const removeM = Math.abs(minsDelta);
+          deductStudyMinutesSafely(removeM, todayISO());
+          actualMinsChange = -removeM;
         }
 
-        if (ptsDeduct > 0 || minsDeduct > 0) {
-          publishPointsChange(-ptsDeduct, `${reason}`, state.points, -minsDeduct);
-        }
-        saveAndSync();
-        showToast(`⚠️ تم خصم ${ptsDeduct} نقطة${minsDeduct > 0 ? " و " + minsDeduct + " دقيقة" : ""} (${reason})`);
-      }
-
-      function sendAdminCommandToMember(targetUid, payload) {
-        if (!isThisDeviceChallengeHost()) {
-          showToast("🔒 التحكم في أعضاء ونقاط الغرفة متاح للـ UID الخاص بك فقط");
-          return;
-        }
-        if (!targetUid) {
-          showToast("اختر عضواً أولاً");
-          return;
-        }
-        const cmd = {
-          cmdId: "cmd_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
-          targetUid,
-          byUid: myUid,
-          byName: state.profile.name,
-          ts: Date.now(),
-          ...payload
+        const dedEntry = {
+          id: cmd.cmdId,
+          uid: myUid,
+          userName: state.profile.name,
+          byAdminName: cmd.byAdminName || "المشرف",
+          delta: actualPtsChange,
+          minutesDelta: actualMinsChange,
+          reason: `${reason} (بواسطة ${cmd.byAdminName || "المشرف"})`,
+          totalAfter: Number(state.points) || 0,
+          timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+          ts: Number(cmd.ts) || Date.now()
         };
 
-        if (targetUid === myUid) {
-          applyIncomingAdminCommand(cmd);
-          return;
-        }
+        roomPointsLogs = [dedEntry, ...roomPointsLogs].slice(0, 40);
+        try {
+          localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+        } catch (_) {}
+        syncDeductionToRoom(dedEntry);
 
-        const memberObj = remoteMembers[targetUid] || null;
-        const prevMemberPoints = memberObj ? (Number(memberObj.points) || 0) : 0;
-        const prevMemberMins = memberObj ? (Number(memberObj.weeklyMinutes) || 0) : 0;
-        const nextPts = payload.action === "zero_points"
-          ? 0
-          : Math.max(0, prevMemberPoints - (Number(payload.deductPoints) || 0));
-        const nextMins = Math.max(0, prevMemberMins - (Number(payload.deductMinutes) || 0));
-
-        recordAdminLedgerEntry({
-          cmdId: cmd.cmdId,
-          targetUid,
-          action: payload.action,
-          deductPoints: Number(payload.deductPoints) || 0,
-          deductMinutes: Number(payload.deductMinutes) || 0,
-          ts: cmd.ts,
-          appliedToMember: false
-        });
-
-        if (memberObj) {
-          const updatedMember = {
-            ...memberObj,
-            points: nextPts,
-            weeklyMinutes: nextMins,
-            weeklyHours: Number((nextMins / 60).toFixed(2))
-          };
-          remoteMembers[targetUid] = updatedMember;
-          try {
-            localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(remoteMembers));
-          } catch (_) {}
-          writeAdjustedMemberToFirebase(targetUid, updatedMember);
-          renderLeaderboardAndHonor();
-        }
-
-        const adjPath = `study_rooms/${encodeURIComponent(currentRoom)}/admin_adjustments/${encodeURIComponent(targetUid)}`;
-        if (dbRoomRef) {
-          dbRoomRef.child("admin_adjustments").child(targetUid).set(cmd).catch(setFirebaseWriteErrorBadge);
+        if (dbPointsLogRef) {
+          dbPointsLogRef.push(dedEntry).catch(() => {});
         } else {
-          fetch(buildRestUrl(adjPath), {
-            method: "PUT",
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log`), {
+            method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(cmd)
-          }).catch(setFirebaseWriteErrorBadge);
+            body: JSON.stringify(dedEntry)
+          }).catch(() => {});
         }
 
-        if (memberObj && payload.action !== "remove_member") {
-          const remPts = payload.action === "zero_points"
-            ? prevMemberPoints
-            : (Number(payload.deductPoints) || 0);
-          const remMins = Number(payload.deductMinutes) || 0;
-          const reasonTxt = payload.action === "zero_points"
-            ? `تصفير نقاط ${memberObj.name} (${payload.reason || "تعديل مشرف"})`
-            : `خصم ${remPts} نقطة من ${memberObj.name}${remMins > 0 ? " (" + remMins + " د)" : ""} — ${payload.reason || "حذف نقاط زائدة"}`;
+        saveAndSync();
+        renderRoomPointsLog();
+        renderRoomDeductionsLog();
+        showToast(`🛡️ تم تطبيق تعديل من المشرف: ${reason}`);
+      }
 
-          const logEntry = {
-            id: "pl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            uid: targetUid,
-            userName: memberObj.name || "عضو",
-            delta: -remPts,
-            minutesDelta: -remMins,
-            totalWeekHours: Number((nextMins / 60).toFixed(1)),
-            reason: reasonTxt,
-            totalAfter: nextPts,
-            timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
-            ts: Date.now()
-          };
-          roomPointsLogs = [logEntry, ...roomPointsLogs].slice(0, 40);
-          try {
-            localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
-          } catch (_) {}
-          renderRoomPointsLog();
-          if (dbPointsLogRef) {
-            dbPointsLogRef.push(logEntry).catch(() => {});
+      function computeAdjustedMemberRecord(member) {
+        if (!member || !member.uid || member.uid === myUid) return member;
+        const mPts = Number(member.points) || 0;
+        const mMins = Number(member.weeklyMinutes) || 0;
+        const mToday = Number(member.todayMinutes) || 0;
+        let adjPts = mPts;
+        let adjMins = mMins;
+        let adjToday = mToday;
+
+        const targetLogs = roomPointsLogs.filter((l) => l && l.uid === member.uid && (Number(l.ts) || 0) > (Number(member.updatedAt) || 0));
+        for (const l of targetLogs) {
+          const dP = Number(l.delta) || 0;
+          const dM = Number(l.minutesDelta) || 0;
+          if (dP < 0) adjPts = Math.max(0, adjPts + dP);
+          if (dM < 0) {
+            adjMins = Math.max(0, adjMins + dM);
+            adjToday = Math.max(0, adjToday + dM);
           }
         }
+
+        return {
+          ...member,
+          points: adjPts,
+          weeklyMinutes: adjMins,
+          todayMinutes: adjToday
+        };
       }
 
       function populateAdminMemberSelect() {
-        const box = document.getElementById("roomAdminControlBox");
         const sel = document.getElementById("adminTargetMemberSelect");
-        if (!box || !sel) return;
-        if (!isThisDeviceChallengeHost()) {
-          box.style.display = "none";
-          return;
-        }
-        box.style.display = "block";
+        if (!sel || !isThisDeviceChallengeHost()) return;
         const prevVal = sel.value;
-        const membersArr = Object.values(remoteMembers || {}).filter((m) => m && m.uid);
-        const meRec = buildMemberRecord(!isPageClosing);
-        if (!membersArr.some((m) => m.uid === myUid)) membersArr.push(meRec);
-
+        const membersArr = Object.values(remoteMembers || {}).filter((m) => m && m.uid && m.uid !== myUid);
         sel.innerHTML = `<option value="">اختر عضو الغرفة...</option>` + membersArr
-          .map((m) => `<option value="${escapeHtml(m.uid)}">${escapeHtml(m.name || m.uid)} (${Number(m.points) || 0} ن)</option>`)
+          .map((m) => `<option value="${escapeHtml(m.uid)}">${escapeHtml(m.name || "عضو")} (${Number(m.points) || 0} ن)</option>`)
           .join("");
         if (prevVal && membersArr.some((m) => m.uid === prevVal)) {
           sel.value = prevVal;
         }
       }
 
-      document.getElementById("adminApplyDeductBtn")?.addEventListener("click", () => {
-        const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
-        const pts = Math.max(0, parseInt(document.getElementById("adminDeductPointsInput")?.value || "0", 10) || 0);
-        const mins = Math.max(0, parseInt(document.getElementById("adminDeductMinsInput")?.value || "0", 10) || 0);
-        const reason = (document.getElementById("adminAdjustReasonInput")?.value || "").trim() || "حذف نقاط زائدة";
-        if (pts <= 0 && mins <= 0) {
-          showToast("أدخل عدد النقاط أو الدقائق المراد خصمها");
+      function dispatchAdminAdjustment(targetUid, opts) {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 هذه الصلاحية مخصصة لـ UID المشرف فقط");
           return;
         }
-        sendAdminCommandToMember(targetUid, {
-          action: "deduct",
-          deductPoints: pts,
-          deductMinutes: mins,
-          reason
+        if (!targetUid || targetUid === myUid) {
+          showToast("اختر عضواً آخر من الغرفة أولاً");
+          return;
+        }
+        const targetMember = remoteMembers[targetUid];
+        if (!targetMember) {
+          showToast("العضو غير موجود في بيانات الغرفة الحالية");
+          return;
+        }
+
+        const cmdId = "adm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const ptsDeduct = Math.max(0, Number(opts.pointsDeduct) || 0);
+        const minsDeduct = Math.max(0, Number(opts.minutesDeduct) || 0);
+        const zeroPts = Boolean(opts.zeroPoints);
+        const reason = String(opts.reason || "").trim() || (zeroPts ? "تصفير نقاط العضو" : "خصم نقاط/ساعات بواسطة المشرف");
+
+        const cmdObj = {
+          cmdId,
+          targetUid,
+          targetName: targetMember.name || "عضو",
+          byAdminUid: myUid,
+          byAdminName: state.profile.name || "المشرف",
+          pointsDelta: zeroPts ? -(Number(targetMember.points) || 0) : -ptsDeduct,
+          minutesDelta: -minsDeduct,
+          zeroPoints: zeroPts,
+          reason,
+          ts: Date.now()
+        };
+
+        if (dbRoomRef) {
+          dbRoomRef.child("admin_adjustments").child(targetUid).set(cmdObj).catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/admin_adjustments/${encodeURIComponent(targetUid)}`), {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(cmdObj)
+          }).catch(() => {});
+        }
+
+        const nextPts = zeroPts ? 0 : Math.max(0, (Number(targetMember.points) || 0) - ptsDeduct);
+        const nextMins = Math.max(0, (Number(targetMember.weeklyMinutes) || 0) - minsDeduct);
+        const nextToday = Math.max(0, (Number(targetMember.todayMinutes) || 0) - minsDeduct);
+
+        remoteMembers[targetUid] = {
+          ...targetMember,
+          points: nextPts,
+          weeklyMinutes: nextMins,
+          todayMinutes: nextToday,
+          updatedAt: Date.now()
+        };
+        try {
+          localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(remoteMembers));
+        } catch (_) {}
+
+        if (dbMembersRef && typeof dbMembersRef.child === "function") {
+          dbMembersRef.child(targetUid).update({
+            points: nextPts,
+            weeklyMinutes: nextMins,
+            todayMinutes: nextToday,
+            updatedAt: Date.now()
+          }).catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(targetUid)}`), {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              points: nextPts,
+              weeklyMinutes: nextMins,
+              todayMinutes: nextToday,
+              updatedAt: Date.now()
+            })
+          }).catch(() => {});
+        }
+
+        const logEntry = {
+          id: cmdId,
+          uid: targetUid,
+          userName: targetMember.name || "عضو",
+          byAdminName: state.profile.name || "المشرف",
+          delta: -( (Number(targetMember.points) || 0) - nextPts ),
+          minutesDelta: -minsDeduct,
+          totalWeekHours: Number((nextMins / 60).toFixed(1)),
+          reason: `${reason} (خصم على ${targetMember.name || "عضو"} بواسطة ${state.profile.name})`,
+          totalAfter: nextPts,
+          timeStr: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+          ts: Date.now()
+        };
+
+        roomPointsLogs = [logEntry, ...roomPointsLogs].slice(0, 40);
+        try {
+          localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
+        } catch (_) {}
+        syncDeductionToRoom(logEntry);
+
+        if (dbPointsLogRef) {
+          dbPointsLogRef.push(logEntry).catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log`), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(logEntry)
+          }).catch(() => {});
+        }
+
+        pushRoomEvent(`🛡️ المشرف ${state.profile.name} طبّق خصماً على ${targetMember.name}: ${reason}`, "admin_deduct");
+        renderLeaderboardAndHonor();
+        renderRoomPointsLog();
+        renderRoomDeductionsLog();
+        showToast(`✅ تم تطبيق التعديل على ${targetMember.name}`);
+      }
+
+      document.getElementById("adminApplyDeductBtn")?.addEventListener("click", () => {
+        const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
+        const ptsVal = Number(document.getElementById("adminDeductPointsInput")?.value) || 0;
+        const minsVal = Number(document.getElementById("adminDeductMinsInput")?.value) || 0;
+        const reasonVal = document.getElementById("adminAdjustReasonInput")?.value || "";
+        if (ptsVal <= 0 && minsVal <= 0) {
+          showToast("أدخل نقاطاً أو دقائق للخصم أولاً");
+          return;
+        }
+        dispatchAdminAdjustment(targetUid, {
+          pointsDeduct: ptsVal,
+          minutesDeduct: minsVal,
+          zeroPoints: false,
+          reason: reasonVal
         });
         document.getElementById("adminDeductPointsInput").value = "";
         document.getElementById("adminDeductMinsInput").value = "";
-        showToast(`تم إرسال أمر خصم ${pts} نقطة${mins > 0 ? " و " + mins + " دقيقة" : ""}`);
+        document.getElementById("adminAdjustReasonInput").value = "";
       });
 
       document.getElementById("adminZeroPointsBtn")?.addEventListener("click", () => {
         const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
-        const reason = (document.getElementById("adminAdjustReasonInput")?.value || "").trim() || "تصفير النقاط";
-        sendAdminCommandToMember(targetUid, {
-          action: "zero_points",
-          deductPoints: 0,
-          deductMinutes: 0,
-          reason
+        const reasonVal = document.getElementById("adminAdjustReasonInput")?.value || "تصفير نقاط العضو";
+        dispatchAdminAdjustment(targetUid, {
+          pointsDeduct: 0,
+          minutesDeduct: 0,
+          zeroPoints: true,
+          reason: reasonVal
         });
-        showToast("تم إرسال أمر تصفير نقاط العضو");
       });
 
       document.getElementById("adminRemoveMemberBtn")?.addEventListener("click", () => {
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 هذه الصلاحية مخصصة لـ UID المشرف فقط");
+          return;
+        }
         const targetUid = document.getElementById("adminTargetMemberSelect")?.value || "";
-        if (!targetUid) {
-          showToast("اختر عضواً لحذفه من الغرفة");
+        if (!targetUid || targetUid === myUid) {
+          showToast("اختر عضواً آخر لحذفه من الغرفة");
           return;
         }
-        if (targetUid === myUid) {
-          showToast("لا يمكنك حذف حسابك الرئيسي من هنا");
-          return;
-        }
+        const targetName = remoteMembers[targetUid]?.name || "عضو";
         delete remoteMembers[targetUid];
         try {
           localStorage.setItem(ROOM_FALLBACK_PREFIX + currentRoom, JSON.stringify(remoteMembers));
         } catch (_) {}
-        if (dbMembersRef) {
+        if (dbMembersRef && typeof dbMembersRef.child === "function") {
           dbMembersRef.child(targetUid).remove().catch(() => {});
         } else {
           fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/members/${encodeURIComponent(targetUid)}`), {
             method: "DELETE"
           }).catch(() => {});
         }
+        pushRoomEvent(`🗑️ المشرف ${state.profile.name} أزال ${targetName} من الغرفة`, "admin_remove");
         renderLeaderboardAndHonor();
-        showToast("تم حذف العضو من قائمة الغرفة");
+        showToast(`تم حذف ${targetName} من الغرفة`);
       });
 
-      const DELETED_PTS_LOG_KEY_PREFIX = "mozakra_deleted_pts_logs_v1_";
-      function getDeletedPtsLogSet() {
-        try {
-          const raw = localStorage.getItem(DELETED_PTS_LOG_KEY_PREFIX + currentRoom);
-          const arr = raw ? JSON.parse(raw) : [];
-          return new Set(Array.isArray(arr) ? arr.map(String) : []);
-        } catch (_) {
-          return new Set();
-        }
-      }
-      function markPointsLogDeleted(key) {
-        if (!key) return;
-        const s = getDeletedPtsLogSet();
-        s.add(String(key));
-        try {
-          localStorage.setItem(DELETED_PTS_LOG_KEY_PREFIX + currentRoom, JSON.stringify([...s].slice(-300)));
-        } catch (_) {}
-      }
-      function isPointsLogDeleted(key) {
-        if (!key) return false;
-        return getDeletedPtsLogSet().has(String(key));
-      }
-      function deletePointsLogEntryFromFirebase(item) {
-        if (!item) return;
-        const removeMatchedNodes = (snap) => {
-          if (!snap || !snap.exists()) return;
-          snap.forEach((childSnap) => {
-            const v = childSnap.val() || {};
-            const sameId = item.id && v.id === item.id;
-            const sameMeta = !item.id && Number(v.ts || 0) === Number(item.ts || 0) && String(v.reason || "") === String(item.reason || "");
-            if (sameId || sameMeta) {
-              childSnap.ref.remove().catch(() => {});
-            }
-          });
-        };
-        if (dbPointsLogRef) {
-          dbPointsLogRef.once("value", removeMatchedNodes).catch(() => {});
-        } else {
-          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log`), { cache: "no-store" })
-            .then((r) => r.ok ? r.json() : null)
-            .then((data) => {
-              if (!data || typeof data !== "object") return;
-              for (const [pushKey, v] of Object.entries(data)) {
-                if (!v) continue;
-                const sameId = item.id && v.id === item.id;
-                const sameMeta = !item.id && Number(v.ts || 0) === Number(item.ts || 0) && String(v.reason || "") === String(item.reason || "");
-                if (sameId || sameMeta) {
-                  fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/points_log/${encodeURIComponent(pushKey)}`), {
-                    method: "DELETE"
-                  }).catch(() => {});
-                }
-              }
-            })
-            .catch(() => {});
-        }
-      }
-
-      const DEDUCTIONS_LOG_FALLBACK_PREFIX = "mozakra_deductions_log_v1_";
-      let roomDeductionsLogs = [];
-      let dbDeductionsLogRef = null;
-
-      function loadLocalDeductionsLogCache() {
-        try {
-          const raw = localStorage.getItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom);
-          const arr = raw ? JSON.parse(raw) : [];
-          return Array.isArray(arr) ? arr : [];
-        } catch (_) {
-          return [];
-        }
-      }
-
-      function isDeductionEntry(item) {
-        if (!item) return false;
-        const d = Number(item.delta) || 0;
-        const m = Number(item.minutesDelta) || 0;
-        const r = String(item.reason || "");
-        return d < 0 || m < 0 || r.includes("خصم") || r.includes("تصفير") || r.includes("حذف حركة");
-      }
-
-      function syncDeductionToRoom(entry) {
-        if (!entry || !isDeductionEntry(entry)) return;
-        const key = String(entry.id || `${entry.ts || 0}_${entry.uid || ""}_${entry.delta || 0}`);
-        roomDeductionsLogs = [
-          entry,
-          ...roomDeductionsLogs.filter((x) => String(x?.id || `${x?.ts || 0}_${x?.uid || ""}_${x?.delta || 0}`) !== key)
-        ].slice(0, 40);
-        try {
-          localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomDeductionsLogs));
-        } catch (_) {}
-        if (dbDeductionsLogRef) {
-          dbDeductionsLogRef.child(key).set(entry).catch(() => {});
-        } else {
-          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/deductions_log/${encodeURIComponent(key)}`), {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(entry)
-          }).catch(() => {});
-        }
-      }
-
       function renderRoomDeductionsLog() {
-        const boxEl = document.getElementById("roomDeductionsLogBox");
         const listEl = document.getElementById("roomDeductionsLogList");
-        const countPill = document.getElementById("deductionsCountPill");
-        const clearBtn = document.getElementById("clearDeductionsLogBtn");
-        if (boxEl) {
-          boxEl.style.display = "block";
-        }
+        const pillEl = document.getElementById("deductionsCountPill");
         if (!listEl) return;
 
+        const fromRoomPts = (Array.isArray(roomPointsLogs) ? roomPointsLogs : []).filter(isDeductionEntry);
+        const fromMyState = (Array.isArray(state.earnedPointsLog) ? state.earnedPointsLog : [])
+          .filter((p) => (Number(p.points) || 0) < 0 || String(p.reason || "").includes("خصم") || String(p.reason || "").includes("تصفير") || String(p.reason || "").includes("حذف"))
+          .map((p) => ({
+            id: p.id,
+            uid: myUid,
+            userName: state.profile.name,
+            delta: Number(p.points) || 0,
+            minutesDelta: Number(p.minutes) || 0,
+            reason: p.reason || "خصم نقاط",
+            timeStr: p.timeStr || "",
+            ts: p.ts || 0
+          }));
+
         const mergedMap = new Map();
-        const combined = [...(roomDeductionsLogs || []), ...(roomPointsLogs || [])];
-        combined.forEach((item) => {
-          if (!isDeductionEntry(item)) return;
-          const xKey = String(item?.id || `${item?.ts || ""}_${item?.uid || ""}_${item?.delta || ""}`);
-          if (isPointsLogDeleted(xKey)) return;
-          if (!mergedMap.has(xKey)) {
-            mergedMap.set(xKey, item);
-          }
+        [...roomDeductionsLogs, ...fromRoomPts, ...fromMyState].forEach((item) => {
+          if (!item) return;
+          const k = String(item.id || `${item.uid || ""}_${item.ts || ""}_${item.reason || ""}`);
+          if (!mergedMap.has(k)) mergedMap.set(k, item);
         });
 
-        const dedEntries = Array.from(mergedMap.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-
-        try {
-          localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(dedEntries.slice(0, 40)));
-        } catch (_) {}
-
-        if (countPill) {
-          countPill.textContent = `${dedEntries.length} خصم`;
-        }
-        if (clearBtn) {
-          clearBtn.style.display = (isThisDeviceChallengeHost() && dedEntries.length > 0) ? "inline-flex" : "none";
+        const items = Array.from(mergedMap.values()).sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+        if (pillEl) {
+          pillEl.textContent = `${items.length} خصم`;
         }
 
-        if (!dedEntries.length) {
+        if (!items.length) {
           listEl.innerHTML = `<div class="log-meta">لا توجد خصومات أو عمليات تصفير مسجلة في الغرفة بعد.</div>`;
           return;
         }
 
-        listEl.innerHTML = dedEntries
-          .slice(0, 25)
+        listEl.innerHTML = items
+          .slice(0, 30)
           .map((item) => {
-            const d = Number(item.delta) || 0;
-            const m = Number(item.minutesDelta) || 0;
-            const ptsBadge = d !== 0 ? `<span class="pill danger">${d} ن</span>` : "";
-            const minsBadge = m !== 0 ? `<span class="pill warn">${m} د</span>` : "";
+            const dPts = Number(item.delta) || 0;
+            const dMins = Number(item.minutesDelta) || 0;
+            const ptsBadge = dPts !== 0 ? `<span class="pill danger">${dPts > 0 ? "+" + dPts : dPts} نقطة</span>` : "";
+            const minsBadge = dMins !== 0 ? `<span class="pill warn">${dMins > 0 ? "+" + dMins : dMins} د</span>` : "";
             return `
-              <div class="points-log-row" style="border-color:rgba(251,113,133,0.25);">
+              <div class="points-log-row" style="border-color:rgba(251,113,133,0.28);background:rgba(38,14,24,0.72);">
                 <div>
-                  <strong>${escapeHtml(item.userName || "عضو")}</strong>:
-                  <span>${escapeHtml(item.reason || "خصم نقاط")}</span>
-                  <div class="log-meta">🕒 (${escapeHtml(item.timeStr || "")})</div>
+                  <div>
+                    <strong style="color:#fda4af;">${escapeHtml(item.userName || "متنافس")}</strong>
+                    <span class="log-meta">• ${escapeHtml(item.timeStr || "")}</span>
+                  </div>
+                  <div style="font-size:0.79rem;margin-top:2px;">السبب: <strong>${escapeHtml(item.reason || "خصم نقاط")}</strong></div>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                   ${ptsBadge}
                   ${minsBadge}
                 </div>
@@ -5326,136 +5210,130 @@
       }
 
       document.getElementById("clearDeductionsLogBtn")?.addEventListener("click", () => {
-        if (!isThisDeviceChallengeHost()) return;
-        const dedEntries = (roomPointsLogs || []).filter((item) => isDeductionEntry(item));
-        dedEntries.forEach((item) => {
-          const xKey = String(item?.id || `${item?.ts || ""}_${item?.uid || ""}_${item?.delta || ""}`);
-          markPointsLogDeleted(xKey);
-          deletePointsLogEntryFromFirebase(item);
-        });
-        roomPointsLogs = (roomPointsLogs || []).filter((item) => !isDeductionEntry(item));
+        if (!isThisDeviceChallengeHost()) {
+          showToast("🔒 مسح سجل الخصومات مقتصر على UID المشرف فقط");
+          return;
+        }
+        roomDeductionsLogs = [];
         try {
-          localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
           localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify([]));
         } catch (_) {}
-        renderRoomPointsLog();
-        showToast("تم مسح سجل الخصومات من الغرفة");
+        if (dbRoomRef) {
+          dbRoomRef.child("deductions_log").remove().catch(() => {});
+        } else {
+          fetch(buildRestUrl(`study_rooms/${encodeURIComponent(currentRoom)}/deductions_log`), {
+            method: "DELETE"
+          }).catch(() => {});
+        }
+        renderRoomDeductionsLog();
+        showToast("تم مسح سجل الخصومات في الغرفة");
       });
 
-      // Enhance renderRoomPointsLog so the admin UID can delete any extra points log entry and deduct its points on the member's account
-      const _origRenderRoomPointsLog = renderRoomPointsLog;
-      renderRoomPointsLog = function () {
-        roomPointsLogs = (roomPointsLogs || []).filter((x) => {
-          const xKey = String(x?.id || `${x?.ts || ""}_${x?.uid || ""}_${x?.delta || ""}`);
-          return x && !isPointsLogDeleted(xKey);
-        });
-        _origRenderRoomPointsLog();
-        renderRoomDeductionsLog();
-        if (!isThisDeviceChallengeHost()) return;
-        const el = document.getElementById("roomPointsLogList");
-        if (!el || !roomPointsLogs.length) return;
-        const rows = el.querySelectorAll(".points-log-row");
-        const visibleItems = roomPointsLogs.slice(0, 20);
-        rows.forEach((rowEl, idx) => {
-          const item = visibleItems[idx];
-          if (!item || rowEl.querySelector("[data-admin-del-log]")) return;
-          const rightBox = rowEl.querySelector("div:last-child");
-          if (!rightBox) return;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "btn btn-sm btn-danger";
-          btn.setAttribute("data-admin-del-log", String(idx));
-          btn.textContent = "حذف وخصم";
-          btn.addEventListener("click", () => {
-            const d = Number(item.delta) || 0;
-            const minsVal = Number(item.minutesDelta) || 0;
-            const targetUid = item.uid || myUid;
-            const itemKey = String(item.id || `${item.ts || ""}_${item.uid || ""}_${item.delta || ""}`);
-            markPointsLogDeleted(itemKey);
-            roomPointsLogs = roomPointsLogs.filter((x) => {
-              const xKey = String(x.id || `${x.ts || ""}_${x.uid || ""}_${x.delta || ""}`);
-              return x !== item && !isPointsLogDeleted(xKey);
-            });
-            try {
-              localStorage.setItem(POINTS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomPointsLogs));
-            } catch (_) {}
-            renderRoomPointsLog();
+      function renderRoomPointsLog() {
+        const listEl = document.getElementById("roomPointsLogList");
+        if (!listEl) return;
 
-            deletePointsLogEntryFromFirebase(item);
-
-            if (d > 0 || minsVal > 0) {
-              sendAdminCommandToMember(targetUid, {
-                action: "deduct",
-                deductPoints: Math.max(0, d),
-                deductMinutes: Math.max(0, minsVal),
-                reason: `حذف حركة زائدة: ${item.reason || "نقاط"}`
-              });
+        roomPointsLogs.forEach((entry) => {
+          if (isDeductionEntry(entry)) {
+            const existsInDed = roomDeductionsLogs.some((d) => d.id === entry.id || (d.ts === entry.ts && d.reason === entry.reason && d.uid === entry.uid));
+            if (!existsInDed) {
+              roomDeductionsLogs.unshift(entry);
             }
-            showToast("تم حذف الحركة من السجل وإرسال الخصم للعضو");
-          });
-          rightBox.appendChild(btn);
-        });
-      };
-
-      const _origRenderLeaderboardAndHonor = renderLeaderboardAndHonor;
-      renderLeaderboardAndHonor = function () {
-        _origRenderLeaderboardAndHonor();
-        populateAdminMemberSelect();
-      };
-
-      // Listen for admin adjustment commands targeted to this device UID
-      const _origInitFirebaseRoom = initFirebaseRoom;
-      initFirebaseRoom = function (roomCode) {
-        roomDeductionsLogs = loadLocalDeductionsLogCache();
-        _origInitFirebaseRoom(roomCode);
-        if (typeof renderRoomDeductionsLog === "function") renderRoomDeductionsLog();
-        const db = getOrInitDatabase();
-        if (db) {
-          if (dbAdminAdjRef && typeof dbAdminAdjRef.off === "function") {
-            try { dbAdminAdjRef.off(); } catch (_) {}
           }
-          dbAdminAdjRef = db.ref(`study_rooms/${roomCode}/admin_adjustments/${myUid}`);
-          dbAdminAdjRef.on("value", (snap) => {
-            const cmd = snap.val();
-            if (cmd && cmd.cmdId) {
-              applyIncomingAdminCommand(cmd);
-            }
-          }, () => {});
-
-          if (dbDeductionsLogRef && typeof dbDeductionsLogRef.off === "function") {
-            try { dbDeductionsLogRef.off(); } catch (_) {}
-          }
-          dbDeductionsLogRef = db.ref(`study_rooms/${roomCode}/deductions_log`);
-          dbDeductionsLogRef.limitToLast(40).on("value", (snap) => {
-            const val = snap.val();
-            const arr = [];
-            if (val && typeof val === "object") {
-              for (const item of Object.values(val)) {
-                if (item && (typeof item.delta === "number" || item.reason)) arr.push(item);
-              }
-            }
-            arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-            roomDeductionsLogs = arr.slice(0, 40);
-            try {
-              localStorage.setItem(DEDUCTIONS_LOG_FALLBACK_PREFIX + currentRoom, JSON.stringify(roomDeductionsLogs));
-            } catch (_) {}
-            if (typeof renderRoomDeductionsLog === "function") renderRoomDeductionsLog();
-          }, () => {});
+        });
+        if (typeof renderRoomDeductionsLog === "function") {
+          renderRoomDeductionsLog();
         }
-      };
 
-      populateAdminMemberSelect();
+        if (!roomPointsLogs.length) {
+          listEl.innerHTML = `<div class="log-meta">لم تُسجَّل أي حركات نقاط أو ساعات في الغرفة بعد.</div>`;
+          return;
+        }
+        listEl.innerHTML = roomPointsLogs
+          .slice(0, 30)
+          .map((entry) => {
+            const delta = Number(entry.delta) || 0;
+            const isPos = delta >= 0;
+            const minsDelta = Number(entry.minutesDelta) || 0;
+            const weekHrs = entry.totalWeekHours != null ? `${Number(entry.totalWeekHours).toFixed(1)} س` : "";
+            const minsBadge = minsDelta !== 0
+              ? `<span class="pill ${minsDelta > 0 ? "ok" : "warn"}">${minsDelta > 0 ? "+" + minsDelta : minsDelta} د</span>`
+              : "";
+            const hrsInfo = weekHrs ? ` • إجمالي: ${weekHrs}` : "";
+            return `
+              <div class="points-log-row">
+                <div>
+                  <div>
+                    <strong>${escapeHtml(entry.userName || "متنافس")}</strong>
+                    <span class="log-meta">• ${escapeHtml(entry.timeStr || "")}${hrsInfo}</span>
+                  </div>
+                  <div style="font-size:0.79rem;margin-top:2px;">السبب: <strong>${escapeHtml(entry.reason || "نشاط مذاكرة")}</strong></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  ${minsBadge}
+                  <span class="pill ${isPos ? "ok" : "danger"}">${isPos ? "+" + delta : delta} نقطة</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("bindOwnerUidBtn")?.addEventListener("click", () => {
+        if (myUid === AUTHORIZED_CHALLENGE_HOST_UID && localStorage.getItem(HOST_UNLOCK_KEY) === "1") {
+          showToast("🔑 هذا الجهاز مفعل ومربوط مسبقاً بـ UID المشرف الخاص بك");
+          return;
+        }
+        const entered = window.prompt("أدخل UID المشرف لتفعيل صلاحيات المشرف على هذا الجهاز:");
+        if (!entered) return;
+        if (entered.trim() === AUTHORIZED_CHALLENGE_HOST_UID) {
+          const oldUid = myUid;
+          localStorage.setItem(UID_KEY, AUTHORIZED_CHALLENGE_HOST_UID);
+          localStorage.setItem(HOST_UNLOCK_KEY, "1");
+          myUid = AUTHORIZED_CHALLENGE_HOST_UID;
+
+          const ownerKey = "mozakra_state_v2_" + AUTHORIZED_CHALLENGE_HOST_UID;
+          const oldKey = "mozakra_state_v2_" + oldUid;
+          const existingOwnerRaw = localStorage.getItem(ownerKey);
+          const existingOldRaw = localStorage.getItem(oldKey);
+          const base = defaultState();
+          const merged = mergeSnapshotsPreservingBest(
+            existingOwnerRaw ? JSON.parse(existingOwnerRaw) : state,
+            existingOldRaw ? JSON.parse(existingOldRaw) : state,
+            base
+          );
+          state = merged;
+          localStorage.setItem(ownerKey, JSON.stringify(state));
+          localStorage.setItem(LAST_GOOD_STATE_PREFIX + myUid, JSON.stringify(state));
+
+          applyChallengeHostLockUI();
+          initFirebaseRoom(currentRoom);
+          saveAndSync();
+          showToast("🔑 تم تفعيل وربط UID المشرف بنجاح وحفظ بياناتك كاملة");
+        } else {
+          showToast("الـ UID المدخل لا يطابق UID المشرف المعتمد");
+        }
+      });
+
+      function renderAll() {
+        syncHeaderUserUI();
+        renderWeeklyAndAchievements();
+        renderTasks();
+        renderSubjects();
+        renderLeaderboardAndHonor();
+        renderRoomPointsLog();
+        renderRoomDeductionsLog();
+        renderDailyBoost();
+        renderGrowingScene();
+        renderWinWall();
+        applyChallengeHostLockUI();
+      }
 
       checkAutomaticWeeklyReset();
       renderTimerDisplay(false);
+      renderSprintBanner();
       renderAll();
       initFirebaseRoom(currentRoom);
-
-      setInterval(() => {
-        if (!isPageClosing) {
-          renderLeaderboardAndHonor();
-        }
-      }, 30000);
     })();
   </script>
 </body>
